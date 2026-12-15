@@ -1,6 +1,6 @@
 /* ==========================================================================
    Accounts and admin governance
-   Written by Ezzeldin Ibrahim for Milestone 2 of the project.
+   Written by Ezzeldin Elgendy for Milestone 2 of the project.
 
    Registration, login checks, password change, admin management, business
    approval, vouchers, and blacklisting with refunds.

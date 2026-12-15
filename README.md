@@ -130,7 +130,7 @@ $env:MISHWAR_TEST_DB = "MyTestDatabase"; pytest
 
 This was a team project for the Databases I course at the German University in Cairo (Winter 2026).
 
-**Ezzeldin Ibrahim** ([@ezzeldinelgendy1-lab](https://github.com/ezzeldinelgendy1-lab))
+**Ezzeldin Elgendy** ([@ezzeldinelgendy1-lab](https://github.com/ezzeldinelgendy1-lab))
 - **Database, accounts and admin governance:** 18 procedures, functions and views for registration, login, admin
   management, business approval, vouchers, and blacklisting with refunds. See
   [`accounts_and_governance.sql`](database/accounts_and_governance.sql).
