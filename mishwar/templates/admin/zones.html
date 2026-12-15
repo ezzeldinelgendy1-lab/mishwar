@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Zones{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Network · Zones</p>
+    <h1>The lines we deliver on.</h1>
+    <p class="lede">Every zone has one delivery fee, charged once per business in an order.{% if not is_super %} Only a Super Admin can add zones or change fees.{% endif %}</p>
+  </div>
+  <div class="head-side"><a class="btn ghost" href="{{ url_for('admin.insight_zones') }}">{{ m.icon('chart') }} Compare zones</a></div>
+</header>
+
+<div class="grid {{ 'split' if is_super else '' }}">
+  <section class="grid g2" style="align-content:start">
+    {% for z in zones %}
+    <article class="panel z-{{ z.zone_name|zc }}" style="border-top:8px solid var(--z)">
+      <div class="row between"><h3>{{ z.zone_name }}</h3><span class="eyebrow">{{ bpz.get(z.zone_id, 0) }} active businesses</span></div>
+      <p style="margin-top:12px"><span class="eyebrow">Delivery fee</span><br><span class="num" style="font-size:2rem;font-weight:600">EGP {{ z.delivery_fee|money }}</span></p>
+      {% if is_super %}
+      <form method="post" class="row" style="margin-top:14px;flex-wrap:nowrap;align-items:end"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="fee"><input type="hidden" name="zone_id" value="{{ z.zone_id }}">
+        <label class="field" style="flex:1"><span>New fee (EGP)</span><input type="number" name="fee" min="0" step="0.01" required value="{{ z.delivery_fee }}" data-label="New fee" data-msg="The fee can't be negative."></label>
+        <button class="btn sm" type="submit" style="min-height:46px">Update</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+
+  {% if is_super %}
+  <section class="panel ink sticky">
+    <h2 style="margin-bottom:6px">Open a new zone</h2>
+    <p class="muted small" style="margin-bottom:16px">Customers, riders and businesses can choose it right away.</p>
+    <form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="create">
+      <label class="field"><span>Zone name <b class="req">*</b></span><input name="zone_name" maxlength="50" required placeholder="e.g. Dokki"></label>
+      <label class="field"><span>Delivery fee (EGP) <b class="req">*</b></span><input type="number" name="fee" min="0" step="0.01" required data-label="Delivery fee" data-msg="The fee can't be negative."></label>
+      <div class="form-actions"><button class="btn tram block" type="submit">{{ m.icon('plus') }} Create zone</button></div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

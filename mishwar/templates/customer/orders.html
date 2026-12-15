@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}My orders{% endblock %}
+{% block content %}
+{% set live = orders|selectattr('live')|list %}
+{% set past = orders|rejectattr('live')|list %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">My orders</p>
+    <h1>Where is my order now, <span class="it">and when will it arrive?</span></h1>
+    <p class="lede">Each business in an order travels as its own part, with its own rider. Arrival times are predicted from the business's usual delivery time and how long rides really take in your zone.</p>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Orders">
+  <a href="{{ url_for('customer.orders', tab='live') }}" {% if tab != 'past' %}aria-current="page"{% endif %}>{{ m.icon('bike') }} On the way <span class="num muted">{{ live|length }}</span></a>
+  <a href="{{ url_for('customer.orders', tab='past') }}" {% if tab == 'past' %}aria-current="page"{% endif %}>{{ m.icon('clock') }} Past orders <span class="num muted">{{ past|length }}</span></a>
+</nav>
+
+{% set shown = past if tab == 'past' else live %}
+{% if not shown %}
+  {% if tab == 'past' %}{{ m.empty('box', 'No past orders yet.', 'Delivered and cancelled orders appear here.') }}
+  {% else %}{{ m.empty('bike', 'Nothing on the way.', 'Orders you place appear here and update as riders move.', url_for('customer.home'), 'Order something') }}{% endif %}
+{% endif %}
+
+{% for o in shown %}
+<article class="order z-{{ o.zone_name|zc }}">
+  <div class="order-head">
+    <div>
+      <p class="eyebrow">Order #{{ o.order_id }} · {{ o.order_date|stamp }} · {{ o.payment_method }}</p>
+      <h3 style="margin-top:4px">{{ o.number_of_suborders }} part{{ 's' if o.number_of_suborders > 1 }} · EGP {{ o.total_amount|money }}{% if o.discount_amount %} <span class="small muted" style="font-family:var(--f-body)">(saved {{ o.discount_amount|money }})</span>{% endif %}</h3>
+      {% if o.refunded_amount %}<p class="small" style="color:var(--ok);font-weight:600">EGP {{ o.refunded_amount|money }} refunded</p>{% endif %}
+    </div>
+    <div class="row">{{ m.zone(o.zone_name) }} {{ m.stampv(o.status) }}</div>
+  </div>
+
+  {% if o.live and o.eta %}
+  <div style="padding:18px 20px 0">
+    <div class="eta {{ 'late' if o.eta.late }}">
+      {{ m.icon('clock') }}
+      <div style="flex:1">
+        <p class="eyebrow">{{ 'Was expected by' if o.eta.late else 'Estimated arrival' }}</p>
+        <p><span class="big">{{ o.eta.eta|hm }}</span> <span class="small" data-eta="{{ o.eta.eta.isoformat() }}"></span></p>
+        <p class="small muted">Why: {{ o.eta.basis }}.</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% for p in o.parts %}
+  <div class="part">
+    <div class="row between">
+      <div><b>{{ p.business_name }}</b> <span class="small muted">· items EGP {{ p.total_price|money }} + delivery {{ p.delivery_fee|money }}</span></div>
+      <span class="small">{% if p.rider_name %}{{ m.icon('bike', 'icon') }} {{ p.rider_name }}{% else %}<span class="muted">No rider yet</span>{% endif %}</span>
+    </div>
+    {{ m.journey(p.status, p.assigned_at, p.picked_up_at, p.delivered_at, o.zone_name|zc) }}
+    {% if p.eta and o.live %}<p class="small muted">{{ 'Running late — expected by' if p.eta.late else 'Arrives around' }} <b class="num">{{ p.eta.eta|hm }}</b></p>{% endif %}
+
+    {% if p.status == 'Delivered' and (not p.has_feedback or (p.rider_name and p.rider_rating is none)) %}
+    <div class="grid g2" style="gap:14px">
+      {% if not p.has_feedback %}
+      <details class="more panel" style="padding:10px 14px">
+        <summary>Review {{ p.business_name }}</summary>
+        <form method="post" action="{{ url_for('customer.feedback', sid=p.suborder_id) }}" class="stack" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><span>Your rating <b class="req">*</b></span>
+            <div class="rate">{% for s in [5,4,3,2,1] %}<input type="radio" id="f{{ p.suborder_id }}-{{ s }}" name="rating" value="{{ s }}" {% if s == 5 %}required data-label="Rating" data-msg-required="Pick 1 to 5 stars."{% endif %}><label for="f{{ p.suborder_id }}-{{ s }}" title="{{ s }} stars">{{ m.icon('star') }}<span class="sr">{{ s }} stars</span></label>{% endfor %}</div></div>
+          <label class="field"><span>Headline <b class="req">*</b></span><input name="headline" maxlength="100" required placeholder="e.g. Hot and tasty"></label>
+          <label class="field"><span>Details <i>(optional)</i></span><textarea name="description" maxlength="500"></textarea></label>
+          <button class="btn sm" type="submit">Post review</button>
+        </form>
+      </details>
+      {% else %}<p class="small muted">{{ m.icon('check', 'icon') }} You reviewed this part.</p>{% endif %}
+      {% if p.rider_name and p.rider_rating is none %}
+      <details class="more panel" style="padding:10px 14px">
+        <summary>Rate {{ p.rider_name }}</summary>
+        <form method="post" action="{{ url_for('customer.rate', sid=p.suborder_id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="rate">{% for s in [5,4,3,2,1] %}<input type="radio" id="r{{ p.suborder_id }}-{{ s }}" name="rider_rating" value="{{ s }}" {% if s == 5 %}required data-label="Rating" data-msg-required="Pick 1 to 5 stars."{% endif %}><label for="r{{ p.suborder_id }}-{{ s }}" title="{{ s }} stars">{{ m.icon('star') }}<span class="sr">{{ s }} stars</span></label>{% endfor %}</div>
+          <button class="btn sm" type="submit">Rate rider</button>
+        </form>
+      </details>
+      {% elif p.rider_rating %}<p class="small muted">You rated {{ p.rider_name }} {{ m.stars(p.rider_rating) }}</p>{% endif %}
+    </div>
+    {% elif p.status == 'Delivered' %}
+    <p class="small muted">{{ m.icon('check', 'icon') }} Reviewed{% if p.rider_rating %} · rider rated {{ m.stars(p.rider_rating) }}{% endif %}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="order-foot">
+    <span class="small muted">{% if o.cancellable %}You can cancel until a rider picks up any part.{% elif o.live %}Part of this order is on its way, so it can't be cancelled.{% else %}Want it again? Reorder to one of your addresses in {{ o.zone_name }}.{% endif %}</span>
+    <div class="row">
+      {% if o.cancellable %}
+      <form method="post" action="{{ url_for('customer.cancel', oid=o.order_id) }}"
+            data-confirm="Order #{{ o.order_id }} will be cancelled for good. {% if o.payment_method == 'Cash' %}It was a cash order, so you won't be charged.{% else %}EGP {{ o.refundable|money }} will be refunded to your Mishwar wallet.{% endif %}{% if o.discount_amount %} Your voucher becomes usable again.{% endif %}"
+            data-confirm-title="Cancel order #{{ o.order_id }}?" data-confirm-ok="Cancel order"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger sm" type="submit">{{ m.icon('x') }} Cancel · refund EGP {{ o.refundable|money }}</button>
+      </form>
+      {% endif %}
+      {% if not o.live %}
+      <button class="btn ghost sm" type="button" data-open="re-{{ o.order_id }}">{{ m.icon('refresh') }} Reorder</button>
+      <dialog id="re-{{ o.order_id }}" aria-labelledby="reh-{{ o.order_id }}">
+        <form class="dlg" method="post" action="{{ url_for('customer.reorder', oid=o.order_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <h2 id="reh-{{ o.order_id }}">Reorder #{{ o.order_id }}</h2>
+          <p>We'll put the products that are still available into a new cart for the address you choose. It must be in {{ o.zone_name }}, and it becomes your active address.</p>
+          <label class="field" style="margin-top:16px"><span>Deliver to <b class="req">*</b></span>
+            <select name="address_id" required data-label="Address">
+              {% for a in addresses|sort(attribute='zone_name') %}<option value="{{ a.address_id }}" {% if a.zone_name != o.zone_name %}disabled{% endif %} {% if a.is_active and a.zone_name == o.zone_name %}selected{% endif %}>{{ a.description }} · {{ a.zone_name }}{% if a.zone_name != o.zone_name %} (other zone){% endif %}</option>{% endfor %}
+            </select></label>
+          <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn tram" type="submit">Build new cart</button></div>
+        </form>
+      </dialog>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endfor %}
+{% endblock %}

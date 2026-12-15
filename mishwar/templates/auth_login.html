@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}{{ R.label }} log in{% endblock %}
+{% block shell %}
+<div class="auth">
+  {% include 'auth_side.html' %}
+  <main id="main" class="auth-main">
+    <div class="auth-card">
+      <a class="back" href="{{ url_for('auth.start') }}">{{ m.icon('back') }} All doors</a>
+      <p class="kicker">{{ R.label }} log in</p>
+      <h1>Welcome back.</h1>
+      <p class="lede">Sign in with your {{ R.label|lower }} username and password.</p>
+      {% include 'flashes.html' %}
+      <form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field"><span>Username <b class="req">*</b></span>
+          <input name="username" value="{{ username }}" autocomplete="username" required autofocus>
+        </label>
+        <label class="field"><span>Password <b class="req">*</b></span>
+          <div class="pw"><input type="password" name="password" autocomplete="current-password" required data-label="Password">
+          <button type="button" aria-label="Show password" aria-pressed="false">{{ m.icon('eye') }}</button></div>
+        </label>
+        <div class="form-actions"><button class="btn tram lg block" type="submit">Log in {{ m.icon('arrow') }}</button></div>
+      </form>
+      {% if R.register %}
+      <p class="muted" style="margin-top:22px">New here? <a href="{{ url_for('auth.register', role=r) }}">Create a {{ R.label|lower }} account</a></p>
+      {% else %}
+      <p class="muted small" style="margin-top:22px">Admin accounts are created by a Super Admin inside Mishwar.</p>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

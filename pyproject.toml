@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"mishwar/messages.py" = ["E501"]   # one message per line reads better
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["database: needs a real SQL Server database (set MISHWAR_TEST_DB)"]

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% import 'customer/_cards.html' as c with context %}
+{% block title %}Browse{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Browse</p>
+    <h1>{% if mode == 'search' %}Results for “{{ q }}”{% elif mode == 'category' %}{{ cat }}, near you{% else %}Find something good.{% endif %}</h1>
+    <p class="lede">Search businesses in your zone by name, or browse a product category to see who sells it — nearest zones first.</p>
+  </div>
+</header>
+
+<form class="row panel" method="get" style="margin-bottom:22px;flex-wrap:nowrap" role="search">
+  <label class="sr" for="q">Search businesses by name</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="Business name, e.g. Pizza" required data-msg-required="Type part of a business name.">
+  <button class="btn" type="submit">{{ m.icon('search') }} Search</button>
+</form>
+
+<div class="chips" style="margin-bottom:30px" aria-label="Product categories">
+  {% for x in cats %}<a class="chip" href="{{ url_for('customer.browse', category=x.category) }}" {% if x.category == cat %}aria-current="true"{% endif %}>{{ x.category }}</a>{% endfor %}
+</div>
+
+{{ c.needs_address() }}
+
+{% if mode and not results %}
+  {{ m.empty('search', 'Nothing found.', ('No active business in your zone has “' ~ q ~ '” in its name. Try a shorter word.') if mode == 'search' else 'No business sells ' ~ cat ~ ' right now.') }}
+{% elif results %}
+  <div class="grid g3">
+    {% for b in results %}
+      {{ c.bizcard(b, ratings.get(b.business_id), None, None if b.same_zone else 'Other zone — doesn\'t deliver to your active address') }}
+    {% endfor %}
+  </div>
+  {% if mode == 'category' %}<p class="small muted" style="margin-top:14px">Ordered by: your zone first, then zones with faster real deliveries.</p>{% endif %}
+{% elif not mode %}
+  {{ m.empty('grid', 'Pick a category or search.', 'Categories come from products that are on sale right now.') }}
+{% endif %}
+{% endblock %}

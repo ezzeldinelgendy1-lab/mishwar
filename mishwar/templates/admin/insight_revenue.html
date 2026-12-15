@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Daily revenue{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Insights · Revenue</p>
+    <h1>Where did the money of {{ d|day }} come from?</h1>
+    <p class="lede">Sales, delivery fees and the platform's commission for one day, split by zone and business type.</p>
+  </div>
+  <form class="head-side filters" method="get">
+    <label class="field"><span>Day</span><input type="date" name="date" value="{{ d.isoformat() }}" required data-label="Day"></label>
+    <button class="btn" type="submit">{{ m.icon('calendar') }} Show day</button>
+  </form>
+</header>
+{% include 'admin/_insight_tabs.html' %}
+
+{% if days %}
+<div class="row" style="margin-bottom:24px"><span class="eyebrow">Days with orders</span>
+  <div class="chips">{% for x in days[:10] %}<a class="chip" href="{{ url_for('admin.insight_revenue', date=x.order_day.isoformat()) }}" {% if x.order_day == d %}aria-current="true"{% endif %}>{{ x.order_day.strftime('%d %b') }} <small>{{ x.number_of_orders }}</small></a>{% endfor %}</div>
+</div>
+{% endif %}
+
+{% if not lines %}
+  {{ m.empty('coins', 'No sales on ' ~ (d|day) ~ '.', 'Pick one of the days with orders above, or another date.') }}
+{% else %}
+<div class="stats" style="margin-bottom:28px">
+  <div class="stat"><div class="v">{{ totals.gross_sales|money }}<small>EGP</small></div><div class="l">Gross sales</div><div class="d">item prices of delivered &amp; active parts</div></div>
+  <div class="stat"><div class="v">{{ totals.delivery_fees|money }}<small>EGP</small></div><div class="l">Delivery fees</div><div class="d">one fee per business per order</div></div>
+  <div class="stat" style="background:var(--ink);color:var(--paper)"><div class="v" style="color:#F0B4A6">{{ totals.platform_commission|money }}<small style="color:#BDB5A4">EGP</small></div><div class="l">Platform earned</div><div class="d" style="color:#BDB5A4">10% commission on sales</div></div>
+  <div class="stat"><div class="v">{{ totals.number_of_suborders }}</div><div class="l">Order parts</div><div class="d">one per business in an order</div></div>
+</div>
+
+<div class="grid split">
+  <section class="panel tbl-wrap" style="padding:8px 14px">
+    <table class="tbl">
+      <thead><tr><th>Zone</th><th>Type</th><th class="r">Parts</th><th class="r">Gross sales</th><th class="r">Delivery fees</th><th class="r">Commission</th></tr></thead>
+      <tbody>
+      {% for r in lines %}
+        <tr><td>{{ m.zone(r.zone_name) }}</td><td>{{ m.kind(r.business_type) }}</td><td class="r">{{ r.number_of_suborders }}</td>
+          <td class="r">{{ r.gross_sales|money }}</td><td class="r">{{ r.delivery_fees|money }}</td><td class="r"><b>{{ r.platform_commission|money }}</b></td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="2">Total</td><td class="r num">{{ totals.number_of_suborders }}</td><td class="r num">{{ totals.gross_sales|money }}</td><td class="r num">{{ totals.delivery_fees|money }}</td><td class="r num">{{ totals.platform_commission|money }}</td></tr></tfoot>
+    </table>
+  </section>
+  <section class="panel">
+    <h3 style="margin-bottom:16px">Sales by zone</h3>
+    {% set top = by_zone.values()|max %}
+    <div class="bars">
+      {% for z, v in by_zone.items()|sort(attribute=1, reverse=True) %}
+      <div class="bar-row z-{{ z|zc }}"><span class="lbl">{{ z }}</span><div class="bar-track"><div class="bar-fill" style="--w:{{ v|pct(top) }}%"></div></div><span class="val">{{ v|money }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

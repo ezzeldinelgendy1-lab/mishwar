@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Operate · Customers</p>
+    <h1>Who can order, and who can't?</h1>
+    <p class="lede">Blacklist a customer with a reason{% if admin.zone_name %} (only customers in {{ admin.zone_name }}){% endif %}. You can lift only the blacklists you set yourself.</p>
+  </div>
+</header>
+
+<section id="blacklist">
+  <div class="section-head"><h2>Blacklisted</h2><p>{{ blacklisted|length }} customer{{ 's' if blacklisted|length != 1 }}</p></div>
+  {% if not blacklisted %}
+    {{ m.empty('check', 'Nobody is blacklisted.', 'Every customer can order.') }}
+  {% else %}
+  <div class="grid g2">
+    {% for b in blacklisted %}
+    <article class="panel" style="border-left:5px solid var(--bad)">
+      <div class="row between" style="align-items:start">
+        <div><h3>{{ b.customer_name }}</h3><p class="small muted">Blacklisted by {{ b.blacklisted_by }}{% if b.admin_id == admin.admin_id %} (you){% endif %}</p></div>
+        {{ m.stampv('Blacklisted') }}
+      </div>
+      <p style="margin:12px 0 16px">“{{ b.reason }}”</p>
+      {% if b.admin_id == admin.admin_id %}
+      <form method="post" action="{{ url_for('admin.lift', cid=b.customer_id) }}" data-confirm="{{ b.customer_name }} will be able to sign in and order again." data-confirm-title="Lift the blacklist?" data-confirm-ok="Lift blacklist" data-confirm-tone="ok"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn ok sm" type="submit">{{ m.icon('refresh') }} Lift blacklist</button>
+      </form>
+      {% else %}
+      <p class="small muted">{{ m.icon('shield', 'icon') }} Only {{ b.blacklisted_by }} can lift this.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>All customers</h2><p>{{ customers|length }} accounts</p></div>
+  <div class="panel tbl-wrap" style="padding:8px 14px">
+    <table class="tbl">
+      <thead><tr><th>Customer</th><th>Email</th><th>Active zone</th><th>Status</th><th class="r">Action</th></tr></thead>
+      <tbody>
+      {% for c in customers %}
+        <tr>
+          <td class="name">{{ c.customer_name }}<span class="sub mono">@{{ c.username }}</span></td>
+          <td>{{ c.email }}</td>
+          <td>{% if c.active_zone %}{{ m.zone(c.active_zone) }}{% else %}<span class="muted small">No address</span>{% endif %}</td>
+          <td>{% if c.account_status == 'Active' %}<span class="tag ok"><span class="dot"></span>Active</span>{% else %}<span class="tag bad"><span class="dot"></span>{{ c.account_status }}</span>{% endif %}</td>
+          <td class="r" style="font-family:var(--f-body)">
+            {% if c.account_status == 'Active' %}
+            <button class="btn ghost sm" type="button" data-open="bl-{{ c.customer_id }}">{{ m.icon('ban') }} Blacklist</button>
+            <dialog id="bl-{{ c.customer_id }}" aria-labelledby="blh-{{ c.customer_id }}">
+              <form class="dlg" method="post" action="{{ url_for('admin.blacklist', cid=c.customer_id) }}" style="text-align:left"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <h2 id="blh-{{ c.customer_id }}">Blacklist {{ c.customer_name }}?</h2>
+                <p>They won't be able to sign in or order. Their open orders that haven't been picked up will be cancelled and refunded, and their unused vouchers deleted.</p>
+                <label class="field" style="margin-top:16px"><span>Reason <b class="req">*</b></span>
+                  <textarea name="reason" maxlength="255" required data-label="The reason" placeholder="e.g. Repeated payment disputes"></textarea></label>
+                <p class="warnline">{{ m.icon('alert') }} Deleted vouchers can't be restored, even if you lift the blacklist later.</p>
+                <div class="form-actions">
+                  <button class="btn ghost" type="button" data-close>Go back</button>
+                  <button class="btn danger" type="submit">Blacklist customer</button>
+                </div>
+              </form>
+            </dialog>
+            {% else %}<a class="btn quiet sm" href="#blacklist">See reason</a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

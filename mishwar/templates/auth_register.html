@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Join as {{ R.label|lower }}{% endblock %}
+{% block shell %}
+<div class="auth">
+  {% include 'auth_side.html' %}
+  <main id="main" class="auth-main">
+    <div class="auth-card" style="max-width:680px">
+      <a class="back" href="{{ url_for('auth.start') }}">{{ m.icon('back') }} All doors</a>
+      <p class="kicker">New {{ R.label|lower }}</p>
+      <h1>Create your account.</h1>
+      <p class="lede">Fields marked <b style="color:var(--tram)">*</b> are required. You'll sign in with the username and password you choose.</p>
+      {% include 'flashes.html' %}
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+          {% include 'account_fields.html' %}
+          {% if r == 'rider' %}
+          <div class="full"><hr class="rule"><p class="eyebrow">Your vehicle</p></div>
+          <label class="field"><span>Vehicle <b class="req">*</b></span>
+            <select name="vehicle_type" required>
+              <option value="">Choose…</option>
+              {% for v in vehicles %}<option {% if form.get('vehicle_type') == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+            </select></label>
+          <label class="field"><span>Zone you ride in <b class="req">*</b></span>
+            <select name="zone_id" required>
+              <option value="">Choose a zone…</option>
+              {% for z in zones %}<option value="{{ z.zone_id }}" {% if form.get('zone_id')|string == z.zone_id|string %}selected{% endif %}>{{ z.zone_name }}</option>{% endfor %}
+            </select></label>
+          <label class="field"><span>Plate number <b class="req">*</b></span><input name="plate_no" maxlength="15" required value="{{ form.get('plate_no','') }}" placeholder="MAA-1234"></label>
+          <label class="field"><span>Licence number <b class="req">*</b></span><input name="license_no" maxlength="20" required value="{{ form.get('license_no','') }}" placeholder="LIC-1234"></label>
+          {% endif %}
+        </div>
+        <div class="form-actions">
+          <button class="btn tram lg" type="submit">Create account {{ m.icon('arrow') }}</button>
+          <a href="{{ url_for('auth.login', role=r) }}">I already have an account</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

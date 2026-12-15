@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Performance{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Partner · Performance</p>
+    <h1>Which products bring the money, <span class="it">and what do customers think?</span></h1>
+  </div>
+  {% if biz %}<div class="head-side">{% include '_range.html' %}</div>{% endif %}
+</header>
+
+{% if not biz %}
+  {{ m.empty('chart', 'No business yet.', 'Register your business to see its sales and reviews.', url_for('partner.home'), 'Register business') }}
+{% else %}
+<div class="stats" style="margin-bottom:28px">
+  <div class="stat"><div class="v">{{ total|money }}<small>EGP</small></div><div class="l">Revenue</div><div class="d">{{ d_from|day }} → {{ d_to|day }}</div></div>
+  <div class="stat"><div class="v">{{ units }}</div><div class="l">Units sold</div><div class="d">across {{ sales|length }} products</div></div>
+  <div class="stat"><div class="v">{% if feedback.avg_rating is not none %}{{ feedback.avg_rating }}<small>/ 5</small>{% else %}—{% endif %}</div><div class="l">Average rating</div><div class="d">{{ feedback.number_of_feedbacks }} reviews, all time</div></div>
+</div>
+
+<div class="grid split">
+  <section class="panel">
+    <div class="panel-head"><h2>Revenue by product</h2><span class="eyebrow">EGP</span></div>
+    {% if not sales %}{{ m.empty('box', 'No sales in this period.', 'Pick a wider period to see which products sell.') }}{% else %}
+    {% set topr = sales|map(attribute='revenue_per_product')|max %}
+    <div class="bars">
+      {% for s in sales %}
+      <div class="bar-row" style="grid-template-columns:minmax(120px,200px) 1fr auto"><span class="lbl">{{ s.product_name }} <span class="muted small">× {{ s.units_sold }}</span></span>
+        <div class="bar-track"><div class="bar-fill" style="--w:{{ s.revenue_per_product|pct(topr) }}%;background:var(--tram)"></div></div><span class="val">{{ s.revenue_per_product|money }}</span></div>
+      {% endfor %}
+    </div>
+    <p class="small muted" style="margin-top:16px">{% set best = sales[0] %}<b>{{ best.product_name }}</b> brings {{ ((best.revenue_per_product / total) * 100)|round|int }}% of your revenue in this period.</p>
+    {% endif %}
+  </section>
+  <section class="panel ink">
+    <div class="panel-head"><h2>What customers think</h2></div>
+    {% if not feedback.number_of_feedbacks %}
+      <p class="muted">No reviews yet. They appear after customers receive their orders.</p>
+    {% else %}
+    <p style="margin-bottom:16px">{{ m.stars(feedback.avg_rating) }} <b class="num">{{ feedback.avg_rating }}</b> <span class="muted">from {{ feedback.number_of_feedbacks }} reviews</span></p>
+    {% set dist = [(5, feedback.five_star), (4, feedback.four_star), (3, feedback.three_star), (2, feedback.two_star), (1, feedback.one_star)] %}
+    <div class="hist">
+      {% for stars, n in dist %}
+      <div class="bar-row"><span class="lbl num">{{ stars }} ★</span><div class="bar-track"><div class="bar-fill" style="--w:{{ n|pct(feedback.number_of_feedbacks) if n else 0 }}%"></div></div><span class="val">{{ n }}</span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

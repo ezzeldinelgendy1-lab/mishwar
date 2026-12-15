@@ -1,0 +1,72 @@
+{% import 'macros.html' as m with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mishwar{% endblock %} · Mishwar</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231C1B18'/%3E%3Cpath d='M10 28c0-8 20-8 20-16' stroke='%23C2391F' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='28' r='4' fill='%23F2EDE2'/%3E%3Ccircle cx='30' cy='12' r='4' fill='%23F2EDE2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% block shell %}
+{% set ep = request.endpoint or '' %}
+<header class="mast">
+  <div class="mast-in">
+    <a class="brand" href="{{ url_for(role ~ '.home') }}" aria-label="Mishwar home">
+      {% include 'brandmark.svg' %}<span class="brand-word">mishwar</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      {% if role == 'admin' %}
+        {% set items = [('admin.home','Today'),('admin.approvals','Approvals'),('admin.businesses','Businesses'),('admin.customers','Customers'),('admin.vouchers','Vouchers'),('admin.zones','Zones')] %}
+        {% for e, label in items %}<a href="{{ url_for(e) }}" {% if ep == e %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+        {% if is_super %}<a href="{{ url_for('admin.team') }}" {% if ep == 'admin.team' %}aria-current="page"{% endif %}>Admins</a>{% endif %}
+        <a href="{{ url_for('admin.insight_zones') }}" {% if ep.startswith('admin.insight') %}aria-current="page"{% endif %}>Insights</a>
+      {% elif role == 'partner' %}
+        {% for e, label in [('partner.home','My business'),('partner.products','Products'),('partner.performance','Performance')] %}<a href="{{ url_for(e) }}" {% if ep == e %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      {% elif role == 'rider' %}
+        {% for e, label in [('rider.home','Dispatch'),('rider.performance','My performance')] %}<a href="{{ url_for(e) }}" {% if ep == e %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      {% elif role == 'customer' %}
+        <a href="{{ url_for('customer.home') }}" {% if ep == 'customer.home' %}aria-current="page"{% endif %}>Home</a>
+        <a href="{{ url_for('customer.browse') }}" {% if ep in ('customer.browse','customer.business') %}aria-current="page"{% endif %}>Browse</a>
+        <a href="{{ url_for('customer.orders') }}" {% if ep == 'customer.orders' %}aria-current="page"{% endif %}>My orders</a>
+        <a href="{{ url_for('customer.favorites') }}" {% if ep == 'customer.favorites' %}aria-current="page"{% endif %}>Favourites</a>
+        <a href="{{ url_for('customer.places') }}" {% if ep == 'customer.places' %}aria-current="page"{% endif %}>Addresses &amp; cards</a>
+        <a href="{{ url_for('customer.cart') }}" {% if ep == 'customer.cart' %}aria-current="page"{% endif %}>{{ m.icon('bag') }} Cart {% if cart_count %}<span class="count">{{ cart_count }}</span>{% endif %}</a>
+      {% endif %}
+    </nav>
+    <div class="who">
+      <div class="stub">
+        <b>{{ display_name }}</b>
+        <span>{% if role == 'admin' and admin %}{{ admin.role }}{% if admin.zone_name %} · {{ admin.zone_name }}{% endif %}{% elif role == 'customer' and cprofile %}Wallet EGP {{ cprofile.wallet_balance|money }}{% else %}{{ role|capitalize }}{% endif %}</span>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn ghost sm" type="submit">{{ m.icon('logout') }} Log out</button>
+      </form>
+    </div>
+  </div>
+</header>
+<main id="main" class="page">
+  {% include 'flashes.html' %}
+  {% block content %}{% endblock %}
+  <div class="foot-note"><span>Mishwar · Local Delivery Marketplace</span><span>Team 98 · Databases I · Winter 2026</span></div>
+</main>
+{% endblock %}
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dlg">
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p id="confirm-text"></p>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" id="confirm-cancel">Go back</button>
+      <button type="button" class="btn danger" id="confirm-ok">Yes, continue</button>
+    </div>
+  </div>
+</dialog>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

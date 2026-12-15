@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Partner · Products</p>
+    <h1>Your shelf.</h1>
+    <p class="lede">Add or edit products, switch them on or off, and set a discount of up to half the price.</p>
+  </div>
+  {% if biz and biz.status != 'Suspended' %}<div class="head-side"><button class="btn tram" type="button" data-open="product-new">{{ m.icon('plus') }} New product</button></div>{% endif %}
+</header>
+
+{% if not biz %}
+  {{ m.empty('store', 'Register your business first.', 'Products belong to a business. Register yours, then come back to fill the shelf.', url_for('partner.home'), 'Register business') }}
+{% else %}
+{% if biz.status == 'Suspended' %}
+<div class="callout bad" style="margin-bottom:24px"><span class="ic">{{ m.icon('pause') }}</span><div><b>Your business is suspended.</b><p>Products are hidden and can't be edited or switched on until a Super Admin reinstates it.</p></div><span></span></div>
+{% endif %}
+
+<datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+
+{% macro product_dialog(p=None) %}
+{% set did = 'product-' ~ (p.product_id if p else 'new') %}
+<dialog id="{{ did }}" aria-labelledby="{{ did }}-h">
+  <form class="dlg" method="post" action="{{ url_for('partner.save_product') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 id="{{ did }}-h">{{ 'Edit ' ~ p.product_name if p else 'New product' }}</h2>
+    {% if p %}<input type="hidden" name="product_id" value="{{ p.product_id }}">{% endif %}
+    <div class="form-grid" style="margin-top:14px">
+      <label class="field full"><span>Name <b class="req">*</b></span><input name="name" maxlength="100" required value="{{ p.product_name if p else '' }}"></label>
+      <label class="field"><span>Category <b class="req">*</b></span><input name="category" maxlength="50" required list="cats" value="{{ p.category if p else '' }}"></label>
+      <label class="field"><span>Price (EGP) <b class="req">*</b></span><input type="number" name="price" step="0.01" required value="{{ p.price if p else '' }}" data-label="Price"
+        {% if p and p.discount_amount %}min="{{ p.discount_amount * 2 }}" data-msg="With a discount of EGP {{ p.discount_amount|money }}, the price must be at least EGP {{ (p.discount_amount * 2)|money }}."{% else %}min="0.01" data-msg="The price must be above 0."{% endif %}></label>
+      <label class="field full"><span>Description</span><textarea name="description" maxlength="255">{{ p.description or '' if p else '' }}</textarea></label>
+      <label class="check full"><input type="checkbox" name="is_available" value="1" {% if not p or p.is_available %}checked{% endif %}> On sale (customers can order it)</label>
+    </div>
+    <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn tram" type="submit">Save product</button></div>
+  </form>
+</dialog>
+{% endmacro %}
+{{ product_dialog() }}
+
+{% if not products %}
+  {{ m.empty('box', 'No products yet.', 'Add your first product so customers have something to order.') }}
+{% else %}
+<div class="panel tbl-wrap" style="padding:8px 14px">
+  <table class="tbl">
+    <thead><tr><th>Product</th><th>Category</th><th class="r">Price</th><th>Discount</th><th>On sale</th><th class="r">Edit</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr style="{{ '' if p.is_available else 'opacity:.62' }}">
+        <td class="name">{{ p.product_name }}<span class="sub">{{ p.description or '' }}</span></td>
+        <td><span class="tag mute">{{ p.category }}</span></td>
+        <td class="r">{% if p.discount_amount %}<b>{{ p.final_price|money }}</b><span class="sub" style="text-decoration:line-through">{{ p.price|money }}</span>{% else %}{{ p.price|money }}{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('partner.promo', pid=p.product_id) }}" class="row" style="flex-wrap:nowrap;gap:6px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="sr" for="d{{ p.product_id }}">Discount for {{ p.product_name }} in EGP</label>
+            <input id="d{{ p.product_id }}" type="number" name="discount_amount" min="0" step="0.01" data-max-of="{{ p.price / 2 }}" data-label="Discount"
+                   data-msg="At most half the price: EGP {{ (p.price / 2)|money }}." value="{{ p.discount_amount if p.discount_amount else '' }}" placeholder="0.00" style="width:96px;min-height:36px;padding:4px 8px" required>
+            <button class="btn sm" type="submit" {% if biz.status == 'Suspended' %}disabled{% endif %}>Set</button>
+          </form>
+          {% if p.discount_amount %}
+          <form method="post" action="{{ url_for('partner.promo', pid=p.product_id) }}" style="margin-top:4px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="remove" value="1"><button class="linkish small" type="submit">Remove discount</button></form>
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('partner.toggle_product', pid=p.product_id) }}"
+                {% if p.is_available %}data-confirm="{{ p.product_name }} will be hidden from customers. You can switch it back on later." data-confirm-title="Take it off sale?" data-confirm-ok="Hide product" data-confirm-tone=""{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="switch" role="switch" aria-checked="{{ 'true' if p.is_available else 'false' }}" aria-label="{{ p.product_name }} on sale" title="{{ 'On sale — click to hide' if p.is_available else 'Hidden — click to put on sale' }}"></button>
+          </form>
+        </td>
+        <td class="r"><button class="btn quiet sm" type="button" data-open="product-{{ p.product_id }}" aria-label="Edit {{ p.product_name }}">{{ m.icon('edit') }}</button>{{ product_dialog(p) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

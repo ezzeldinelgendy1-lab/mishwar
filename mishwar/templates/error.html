@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Not found{% endblock %}
+{% block shell %}
+<main id="main" class="page" style="min-height:80vh;display:grid;place-items:center;text-align:center">
+  <div>
+    <p class="kicker" style="justify-content:center">Wrong turn</p>
+    <h1>{{ title }}</h1>
+    <p class="lede" style="margin:14px auto 26px">{{ text }}</p>
+    <a class="btn" href="{{ url_for('auth.start') }}">{{ m.icon('back') }} Back to Mishwar</a>
+  </div>
+</main>
+{% endblock %}

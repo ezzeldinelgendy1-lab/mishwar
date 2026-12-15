@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
+
+# Course material: not ours to publish
+seed_data.sql
+*.pdf

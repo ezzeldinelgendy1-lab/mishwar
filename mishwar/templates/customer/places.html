@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Addresses & cards{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Addresses &amp; cards</p>
+    <h1>Where should we bring it?</h1>
+    <p class="lede">One address is active at a time. It decides which businesses you see, your delivery fee, and which cart you're filling.</p>
+  </div>
+</header>
+
+<div class="grid split">
+  <section>
+    <div class="section-head"><h2>My addresses</h2><p>{{ addresses|length }} saved</p></div>
+    {% if not addresses %}{{ m.empty('pin', 'No addresses yet.', 'Add your first address with the form.') }}{% endif %}
+    <div class="stack">
+      {% for a in addresses %}
+      <article class="panel z-{{ a.zone_name|zc }}" style="border-left:6px solid var(--z);{{ 'border-color:var(--z);box-shadow:4px 4px 0 var(--ink)' if a.is_active }}">
+        <div class="row between" style="align-items:start">
+          <div><h3>{{ a.description }}</h3><div style="margin-top:6px">{{ m.zone(a.zone_name) }}</div></div>
+          {% if a.is_active %}<span class="tag solid">{{ m.icon('pin') }} Active</span>
+          {% else %}
+          <form method="post" action="{{ url_for('customer.address_action', aid=a.address_id, action='activate') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm" type="submit">Make active</button></form>
+          {% endif %}
+        </div>
+        <div class="row" style="margin-top:12px">
+          <details class="more"><summary>Edit</summary>
+            <form method="post" action="{{ url_for('customer.address_action', aid=a.address_id, action='update') }}" class="form-grid" style="margin-top:10px;align-items:end"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label class="field"><span>Description <b class="req">*</b></span><input name="description" maxlength="150" required value="{{ a.description }}"></label>
+              <label class="field"><span>Zone <b class="req">*</b></span><select name="zone_id" required data-label="Zone">{% for z in zones %}<option value="{{ z.zone_id }}" {% if z.zone_id == a.zone_id %}selected{% endif %}>{{ z.zone_name }}</option>{% endfor %}</select></label>
+              <div class="full"><button class="btn sm" type="submit">Save address</button></div>
+            </form>
+          </details>
+          <form method="post" action="{{ url_for('customer.address_action', aid=a.address_id, action='delete') }}" style="margin-left:auto"
+                data-confirm="“{{ a.description }}” will be deleted for good.{% if a.is_active %} Since it's your active address, your oldest remaining address becomes active.{% endif %} Addresses used by a cart or an order can't be deleted."
+                data-confirm-title="Delete this address?" data-confirm-ok="Delete address"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn quiet sm" type="submit">{{ m.icon('trash') }} Delete</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel ink sticky">
+    <h2 style="margin-bottom:6px">Add an address</h2>
+    <p class="small muted" style="margin-bottom:16px">A new address becomes your active address.</p>
+    <form method="post" action="{{ url_for('customer.address_add') }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>Description <b class="req">*</b></span><input name="description" maxlength="150" required placeholder="Street 9, Building 12, Apt 4"></label>
+      <label class="field"><span>Zone <b class="req">*</b></span><select name="zone_id" required data-label="Zone"><option value="">Choose a zone…</option>{% for z in zones %}<option value="{{ z.zone_id }}">{{ z.zone_name }} · delivery EGP {{ z.delivery_fee|money }}</option>{% endfor %}</select></label>
+      <div class="form-actions"><button class="btn tram block" type="submit">{{ m.icon('plus') }} Add address</button></div>
+    </form>
+  </section>
+</div>
+
+<section class="section" id="cards">
+  <div class="section-head"><h2>My cards</h2><p>Only the last 4 digits are ever shown</p></div>
+  <div class="grid g4">
+    {% for cd in cards %}
+    <div class="cardface {{ 'expired' if cd.expired }}">
+      <span class="small" style="letter-spacing:.14em">{{ 'EXPIRED' if cd.expired else 'MISHWAR PAY' }}</span>
+      <span class="no">•••• •••• •••• {{ cd.last_four_digits }}</span>
+      <div class="row between small"><span>{{ cd.card_holder_name|upper }}</span><span>{{ cd.expiration_date.strftime('%m/%y') }}</span></div>
+    </div>
+    {% endfor %}
+    <form method="post" action="{{ url_for('customer.card_add') }}" class="panel ink" style="grid-column:span 2" autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3 style="margin-bottom:12px">Save a card</h3>
+      <div class="form-grid">
+        <label class="field full"><span>Card number <b class="req">*</b></span><input name="card_no" inputmode="numeric" data-digits="16" data-group="1" required pattern="[\d ]{19}|\d{16}" data-msg="Enter all 16 digits of the card." placeholder="1234 5678 9012 3456" autocomplete="off"></label>
+        <label class="field"><span>Name on card <b class="req">*</b></span><input name="card_holder_name" maxlength="100" required></label>
+        <label class="field"><span>Expires <b class="req">*</b></span><input type="date" name="expiration_date" required min="{{ today.isoformat() }}" data-label="Expiry date" data-msg="This card has already expired."></label>
+      </div>
+      <div class="form-actions"><button class="btn tram" type="submit">{{ m.icon('card') }} Save card</button></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

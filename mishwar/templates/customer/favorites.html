@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% import 'customer/_cards.html' as c with context %}
+{% block title %}Favourites{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Favourites</p>
+    <h1>The things you keep coming back to.</h1>
+    <p class="lede">Tap the heart on any business or product to save it. Recommendations come from the categories you order most, in your zone, that you haven't tried yet.</p>
+  </div>
+</header>
+
+<div class="grid g2">
+  <section>
+    <div class="section-head"><h2>Favourite products</h2><p>{{ favs|length }}</p></div>
+    {% if not favs %}{{ m.empty('heart', 'No favourite products yet.', 'Tap the heart next to a product on any business page.') }}{% else %}
+    <div class="panel">
+      {% for p in favs %}
+      <div class="product">
+        <div><h4><a href="{{ url_for('customer.business', bid=biz_of.get(p.product_id)) }}" style="text-decoration:none">{{ p.product_name }}</a></h4>
+          <p class="small muted">{{ p.business_name }}</p>
+          {% if p.is_orderable %}<span class="tag ok" style="margin-top:6px"><span class="dot"></span>Can be ordered</span>{% else %}<span class="tag mute" style="margin-top:6px">Not available now</span>{% endif %}</div>
+        {{ c.fav_button('Product', p.product_id, p.product_name, True) }}
+      </div>
+      {% endfor %}
+    </div>{% endif %}
+  </section>
+  <section>
+    <div class="section-head"><h2>Favourite businesses</h2><p>{{ fav_biz|length }}</p></div>
+    {% if not fav_biz %}{{ m.empty('store', 'No favourite businesses yet.', 'Tap the heart next to a business name.') }}{% else %}
+    <div class="panel">
+      {% for b in fav_biz %}
+      <div class="product">
+        <div><h4><a href="{{ url_for('customer.business', bid=b.business_id) }}" style="text-decoration:none">{{ b.business_name }}</a></h4>
+          <div class="row small" style="margin-top:4px">{{ m.zone(b.zone_name) }}{% if b.status != 'Active' %}<span class="tag bad">{{ b.status }}</span>{% endif %}</div></div>
+        {{ c.fav_button('Business', b.business_id, b.business_name, True) }}
+      </div>
+      {% endfor %}
+    </div>{% endif %}
+  </section>
+</div>
+
+<section class="section">
+  <div class="section-head"><h2>Recommended for you</h2><p>Up to 10 products</p></div>
+  {% if not recommended %}
+    {{ m.empty('star', 'No recommendations yet.', 'Order a few times and we\'ll suggest new products from the categories you like, in your zone.') }}
+  {% else %}
+  <div class="grid g4">
+    {% for p in recommended %}
+    <a class="tile" href="{{ url_for('customer.business', bid=biz_of.get(p.product_id)) }}">
+      <span class="eyebrow">{{ p.category }}</span>
+      <h3 style="font-size:1.1rem">{{ p.product_name }}</h3>
+      <p class="small muted">{{ p.business_name }}</p>
+      <p class="num" style="font-weight:600">EGP {{ p.final_price|money }}</p>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

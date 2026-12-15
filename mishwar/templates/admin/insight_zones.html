@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Zone comparison{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Insights · Zones</p>
+    <h1>Which zone is strongest, <span class="it">and which needs help?</span></h1>
+    <p class="lede">Zones compared on active businesses, orders and commission for the period you choose, and on their real delivery speed.</p>
+  </div>
+  <div class="head-side">{% include '_range.html' %}</div>
+</header>
+{% include 'admin/_insight_tabs.html' %}
+
+{% if d_from > d_to %}
+<div class="callout warn"><span class="ic">{{ m.icon('alert') }}</span><div><b>The start date is after the end date.</b><p>Pick a "From" date on or before the "To" date.</p></div><span></span></div>
+{% else %}
+<div class="grid g2" style="margin-bottom:28px">
+  {% if best %}
+  <div class="panel z-{{ best.zone|zc }}" style="border:2px solid var(--ok);background:var(--ok-tint)">
+    <p class="eyebrow" style="color:var(--ok)">{{ m.icon('trophy', 'icon') }} Strongest zone</p>
+    <h2 style="margin:8px 0 6px">{{ best.zone }}</h2>
+    <p class="small">{{ best.orders }} orders · EGP {{ best.commission|money }} commission · {{ best.businesses }} active businesses{% if best.speed is not none %} · {{ '%.0f'|format(best.speed) }} min rides{% endif %}</p>
+  </div>
+  {% endif %}
+  {% if worst %}
+  <div class="panel" style="border:2px solid var(--bad);background:var(--bad-tint)">
+    <p class="eyebrow" style="color:var(--bad)">{{ m.icon('alert', 'icon') }} Needs help</p>
+    <h2 style="margin:8px 0 6px">{{ worst.zone }}</h2>
+    <p class="small">{% if not worst.businesses %}No active businesses. {% endif %}{% if not worst.orders %}No orders in this period. {% endif %}{% if worst.speed is none %}No completed deliveries yet.{% elif worst.speed %}Rides take {{ '%.0f'|format(worst.speed) }} min on average.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel tbl-wrap" style="padding:8px 14px">
+  <table class="tbl league">
+    <thead><tr><th>Zone</th><th>Active businesses</th><th>Orders <span class="muted">(period)</span></th><th class="r">Avg order</th><th>Commission <span class="muted">(period)</span></th><th>Delivery speed <span class="muted">(all time)</span></th></tr></thead>
+    <tbody>
+    {% for r in table|sort(attribute='score', reverse=True) %}
+      <tr class="{{ 'best' if best and r.zone == best.zone else ('worst' if worst and r.zone == worst.zone else '') }}">
+        <td>{{ m.zone(r.zone) }}{% if best and r.zone == best.zone %} <span class="crown small">· strongest</span>{% elif worst and r.zone == worst.zone %} <span class="help small">· needs help</span>{% endif %}<span class="sub">fee EGP {{ r.fee|money }}</span></td>
+        <td><div class="mini z-{{ r.zone|zc }}"><div class="bar-track"><div class="bar-fill" style="--w:{{ r.businesses|pct(tops.businesses) }}%"></div></div><span class="num">{{ r.businesses }}</span></div></td>
+        <td><div class="mini z-{{ r.zone|zc }}"><div class="bar-track"><div class="bar-fill" style="--w:{{ r.orders|pct(tops.orders) }}%"></div></div><span class="num">{{ r.orders }}</span></div></td>
+        <td class="r">{{ r.avg_order|money }}</td>
+        <td><div class="mini z-{{ r.zone|zc }}"><div class="bar-track"><div class="bar-fill" style="--w:{{ r.commission|pct(tops.commission) }}%"></div></div><span class="num">{{ r.commission|money }}</span></div></td>
+        <td>{% if r.speed is not none %}<span class="num">{{ '%.1f'|format(r.speed) }} min</span><span class="sub">{{ r.deliveries }} deliveries</span>{% else %}<span class="muted small">No deliveries yet</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small muted" style="margin-top:12px">How we pick: each zone is placed from best to worst on businesses, orders, commission (more is better) and delivery speed (faster is better); the places are added up. Commission is 10% of the item prices of non-cancelled orders.</p>
+{% endif %}
+{% endblock %}

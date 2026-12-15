@@ -1,0 +1,21 @@
+<svg class="routemap" viewBox="0 0 560 470" role="img" aria-label="Map of the four delivery zones drawn as metro lines">
+  <path class="ln" stroke="#2B59A8" d="M70 70 L190 170 L190 300 L250 420"/>
+  <path class="ln" stroke="#2F7D4F" d="M40 390 L190 300 L330 300 L500 190"/>
+  <path class="ln" stroke="#B87D0E" d="M520 420 L420 330 L330 300 L330 230"/>
+  <path class="ln" stroke="#8C3F7C" d="M500 50 L420 120 L330 230 L190 170"/>
+  <circle r="8" fill="#C2391F" stroke="#1C1B18" stroke-width="2.5" class="rider">
+    <animateMotion dur="9s" repeatCount="indefinite" rotate="auto" path="M40 390 L190 300 L330 300 L500 190"/>
+  </circle>
+  <g>
+    <circle class="st" cx="190" cy="300" r="12"/><circle class="st" cx="330" cy="300" r="12"/>
+    <circle class="st" cx="190" cy="170" r="9"/><circle class="st" cx="330" cy="230" r="9"/>
+    <circle class="st" cx="70" cy="70" r="8"/><circle class="st" cx="40" cy="390" r="8"/>
+    <circle class="st" cx="520" cy="420" r="8"/><circle class="st" cx="500" cy="50" r="8"/>
+    <circle class="st" cx="250" cy="420" r="8"/><circle class="st" cx="500" cy="190" r="8"/>
+  </g>
+  <text class="lbl" x="88" y="62">Zamalek</text><text class="lbl-s" x="88" y="80">LINE B</text>
+  <text class="lbl" x="34" y="426">Maadi</text><text class="lbl-s" x="34" y="444">LINE A</text>
+  <text class="lbl" x="418" y="458">New Cairo</text><text class="lbl-s" x="418" y="440">LINE C</text>
+  <text class="lbl" x="390" y="40">Heliopolis</text><text class="lbl-s" x="410" y="58">LINE D</text>
+  <text class="lbl-s" x="204" y="330">HUB</text><text class="lbl-s" x="344" y="330">HUB</text>
+</svg>

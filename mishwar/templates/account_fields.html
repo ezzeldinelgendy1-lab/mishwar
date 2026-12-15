@@ -1,0 +1,15 @@
+{# Shared person fields: registration (customer / partner / rider) and Create admin #}
+{% import 'macros.html' as m with context %}
+<label class="field"><span>First name <b class="req">*</b></span><input name="first_name" maxlength="30" required value="{{ form.get('first_name','') }}" autocomplete="given-name"></label>
+<label class="field"><span>Middle name <i>(optional)</i></span><input name="middle_name" maxlength="30" value="{{ form.get('middle_name','') }}" autocomplete="additional-name"></label>
+<label class="field"><span>Last name <b class="req">*</b></span><input name="last_name" maxlength="30" required value="{{ form.get('last_name','') }}" autocomplete="family-name"></label>
+<label class="field"><span>Email <b class="req">*</b></span><input type="email" name="email" maxlength="100" required value="{{ form.get('email','') }}" autocomplete="email"></label>
+<label class="field"><span>Username <b class="req">*</b></span><input name="username" maxlength="30" required value="{{ form.get('username','') }}" autocomplete="username"></label>
+<label class="field"><span>Phone <i>(11 digits)</i></span><input name="phone" inputmode="numeric" data-digits="11" pattern="\d{11}" data-msg="The phone must be exactly 11 digits, e.g. 01012345678." value="{{ form.get('phone','') }}" placeholder="01012345678" autocomplete="tel"></label>
+<label class="field"><span>Password <b class="req">*</b></span>
+  <div class="pw"><input type="password" id="password" name="password" maxlength="30" required data-label="Password" autocomplete="new-password">
+  <button type="button" aria-label="Show password" aria-pressed="false">{{ m.icon('eye') }}</button></div></label>
+<label class="field"><span>Repeat password <b class="req">*</b></span>
+  <div class="pw"><input type="password" name="password2" maxlength="30" required data-label="Repeat password" data-match="#password" autocomplete="new-password">
+  <button type="button" aria-label="Show password" aria-pressed="false">{{ m.icon('eye') }}</button></div></label>
+<label class="field"><span>Date of birth <i>(optional)</i></span><input type="date" name="dob" max="{{ today.isoformat() }}" data-not-future="1" value="{{ form.get('dob','') }}"></label>

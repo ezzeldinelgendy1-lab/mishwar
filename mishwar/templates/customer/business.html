@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% import 'customer/_cards.html' as c with context %}
+{% block title %}{{ biz.business_name }}{% endblock %}
+{% block content %}
+{% set other_zone = cprofile.active_zone and biz.zone_name != cprofile.active_zone %}
+<a class="back" href="{{ url_for('customer.browse') }}">{{ m.icon('back') }} Browse</a>
+<header class="pagehead z-{{ biz.zone_name|zc }}">
+  <div>
+    <p class="kicker">{{ biz.zone_name }} · {{ biz.expected_delivery_time }} min delivery</p>
+    <div class="row" style="flex-wrap:nowrap;align-items:center"><h1>{{ biz.business_name }}</h1>{{ c.fav_button('Business', biz.business_id, biz.business_name, fav_biz) }}</div>
+    <p class="lede">{{ biz.description or '' }}</p>
+    <div class="row" style="margin-top:14px">
+      {% if biz.is_open_now %}<span class="tag ok"><span class="dot"></span>Open now</span>{% else %}<span class="tag bad"><span class="dot"></span>Closed now</span>{% endif %}
+      <span class="tag">{{ m.icon('clock') }} {% if biz.opening_hour == biz.closing_hour %}Open 24 hours{% else %}{{ biz.opening_hour|hm }} – {{ biz.closing_hour|hm }}{% endif %}</span>
+      <span>{{ m.rating_line(biz.avg_rating, biz.number_of_ratings) }}</span>
+      {% if biz.link_website %}<span class="tag mute">{{ m.icon('globe') }} {{ biz.link_website }}</span>{% endif %}
+      {% for p in phones %}<span class="tag mute">{{ m.icon('phone') }} {{ p.phone }}</span>{% endfor %}
+    </div>
+  </div>
+</header>
+
+{% if biz.status != 'Active' %}
+<div class="callout bad" style="margin-bottom:24px"><span class="ic">{{ m.icon('pause') }}</span><div><b>{{ biz.business_name }} isn't taking orders right now.</b><p>Its status is {{ biz.status }}. Try another business.</p></div><span></span></div>
+{% elif other_zone %}
+<div class="callout warn" style="margin-bottom:24px"><span class="ic">{{ m.icon('pin') }}</span>
+  <div><b>This business doesn't deliver to your active address ({{ cprofile.active_zone }}).</b><p>Switch to an address in {{ biz.zone_name }} or choose a business in your zone.</p></div>
+  <a class="btn sm" href="{{ url_for('customer.places') }}">Change address</a></div>
+{% elif not biz.is_open_now %}
+<div class="callout warn" style="margin-bottom:24px"><span class="ic">{{ m.icon('clock') }}</span><div><b>Closed right now.</b><p>You can fill your cart, but you can only check out while it's open.</p></div><span></span></div>
+{% endif %}
+
+{% if not grouped %}
+  {{ m.empty('box', 'No products on sale.', 'Check back later.') }}
+{% else %}
+<div class="grid split">
+  <div>
+    {% for category, items in grouped.items() %}
+    <section class="panel" style="margin-bottom:20px">
+      <h2 style="font-size:1.35rem;padding-bottom:6px;border-bottom:1.5px solid var(--ink)">{{ category }}</h2>
+      {% for p in items %}
+      <div class="product">
+        <div>
+          <div class="row" style="gap:6px;flex-wrap:nowrap"><h4>{{ p.product_name }}</h4>{% if p.discount_amount %}<span class="tag bad" style="font-size:.72rem">−{{ p.discount_amount|money }}</span>{% endif %}</div>
+          <p class="small muted">{{ p.description or '' }}</p>
+          <p class="price" style="margin-top:4px">EGP {{ p.final_price|money }}{% if p.discount_amount %}<span class="was">{{ p.price|money }}</span>{% endif %}</p>
+        </div>
+        <div class="row" style="flex-wrap:nowrap;gap:4px">
+          {{ c.fav_button('Product', p.product_id, p.product_name, p.product_id in fav_products) }}
+          <button class="btn sm" type="button" data-open="add-{{ p.product_id }}" {% if biz.status != 'Active' %}disabled{% endif %}>{{ m.icon('plus') }} Add</button>
+        </div>
+      </div>
+      <dialog id="add-{{ p.product_id }}" aria-labelledby="addh-{{ p.product_id }}">
+        <form class="dlg" method="post" action="{{ url_for('customer.cart_add') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <h2 id="addh-{{ p.product_id }}">{{ p.product_name }}</h2>
+          <p>EGP {{ p.final_price|money }} each · from {{ biz.business_name }}</p>
+          <input type="hidden" name="product_id" value="{{ p.product_id }}"><input type="hidden" name="name" value="{{ p.product_name }}">{{ m.csrfless_next() }}
+          <div class="form-grid" style="margin-top:16px">
+            <label class="field"><span>Quantity <b class="req">*</b></span><input class="qty" type="number" name="quantity" value="1" min="1" max="10" required data-label="Quantity" data-msg="Choose between 1 and 10."></label>
+            <label class="field full"><span>Note for the kitchen <i>(optional)</i></span><input name="notes" maxlength="255" placeholder="e.g. Extra sauce, no onions"></label>
+          </div>
+          <p class="small muted" style="margin-top:10px">At most 10 of one product per cart.</p>
+          <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn tram" type="submit">{{ m.icon('bag') }} Add to cart</button></div>
+        </form>
+      </dialog>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <aside class="panel ink sticky">
+    <p class="eyebrow">Your cart</p>
+    {% if cart_count %}
+      <p style="font-size:1.2rem;margin:6px 0 14px"><b class="num">{{ cart_count }}</b> item{{ 's' if cart_count != 1 }} ready</p>
+      <a class="btn tram block" href="{{ url_for('customer.cart') }}">Review &amp; check out {{ m.icon('arrow') }}</a>
+    {% else %}
+      <p style="margin:6px 0 4px">Empty for now.</p><p class="small muted">Tap “Add” on a product. A cart is created for {{ cprofile.active_address or 'your active address' }}.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

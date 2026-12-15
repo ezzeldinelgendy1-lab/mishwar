@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% import 'customer/_cards.html' as c with context %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">{{ 'Good morning' if now.hour < 12 else ('Good afternoon' if now.hour < 18 else 'Good evening') }}</p>
+    <h1>{{ cprofile.customer_name.split()[0] }}, what are we getting today?</h1>
+    <form class="row" method="get" action="{{ url_for('customer.browse') }}" style="margin-top:20px;max-width:560px;flex-wrap:nowrap" role="search">
+      <label class="sr" for="q">Search businesses by name</label>
+      <input id="q" name="q" placeholder="Search a restaurant or pharmacy…" required data-msg-required="Type part of a business name.">
+      <button class="btn" type="submit">{{ m.icon('search') }} Search</button>
+    </form>
+  </div>
+  <div class="head-side" style="align-self:stretch">
+    <div class="panel ink z-{{ cprofile.active_zone|zc }}" style="min-width:270px;border-top:6px solid var(--z)">
+      <p class="eyebrow">Delivering to</p>
+      {% if cprofile.active_address %}
+      <p style="font-weight:600;font-size:1.1rem;margin:4px 0">{{ cprofile.active_address }}</p>{{ m.zone(cprofile.active_zone) }}
+      {% else %}<p style="margin:4px 0">No active address</p>{% endif %}
+      <hr class="rule" style="margin:12px 0">
+      <div class="row between"><span class="eyebrow">Wallet</span><b class="num">EGP {{ cprofile.wallet_balance|money }}</b></div>
+      <a class="small" href="{{ url_for('customer.places') }}">Change address</a>
+    </div>
+  </div>
+</header>
+
+{{ c.needs_address() }}
+
+{% if live %}
+<section style="margin-bottom:36px">
+  {% for o in live[:2] %}
+  <a class="callout" href="{{ url_for('customer.orders') }}" style="text-decoration:none;margin-bottom:10px">
+    <span class="ic" style="background:var(--tram)">{{ m.icon('bike') }}</span>
+    <div><b>Order #{{ o.order_id }} is {{ o.status|lower }}.</b><p>{{ o.number_of_suborders }} part{{ 's' if o.number_of_suborders > 1 }} · EGP {{ o.total_amount|money }} · placed {{ o.order_date|stamp }}</p></div>
+    <span class="btn sm">Track {{ m.icon('arrow') }}</span>
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section>
+  <div class="section-head"><h2>Browse by category</h2><a href="{{ url_for('customer.browse') }}" class="small">All categories</a></div>
+  <div class="chips">
+    {% for cat in cats %}<a class="chip" href="{{ url_for('customer.browse', category=cat.category) }}">{{ cat.category }} <small>{{ cat.business_count }}</small></a>{% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>Delivering to {{ cprofile.active_zone or 'you' }}</h2><p>{{ nearby|length }} businesses in your zone</p></div>
+  {% if not nearby %}
+    {{ m.empty('store', 'No businesses deliver here yet.', 'Try another address in a different zone, or browse a category to see businesses in other zones.') }}
+  {% else %}
+  <div class="grid g3">{% for b in nearby %}{{ c.bizcard(b, ratings.get(b.business_id)) }}{% endfor %}</div>
+  {% endif %}
+</section>
+
+{% if recommended %}
+<section class="section">
+  <div class="section-head"><h2>Picked for you</h2><a class="small" href="{{ url_for('customer.favorites') }}">See all recommendations</a></div>
+  <div class="grid g4">
+    {% for p in recommended %}
+    <div class="tile">
+      <span class="eyebrow">{{ p.category }}</span>
+      <h3 style="font-size:1.1rem">{{ p.product_name }}</h3>
+      <p class="small muted">{{ p.business_name }}</p>
+      <p class="num" style="font-weight:600">EGP {{ p.final_price|money }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

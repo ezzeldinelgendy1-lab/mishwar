@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Dispatch{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Rider · Dispatch · {{ me.zone_name }}</p>
+    <h1>What do I do next?</h1>
+    <p class="lede">{% if runs %}You have {{ runs|length }} active deliver{{ 'y' if runs|length == 1 else 'ies' }}. The one at the top is your next move.{% else %}No active deliveries right now.{% endif %}</p>
+  </div>
+  <div class="head-side"><span class="tag">{{ m.icon('bike') }} {{ me.vehicle_type }} · <span class="mono">{{ me.plate_no }}</span></span></div>
+</header>
+
+<form method="post" action="{{ url_for('rider.availability') }}" class="shift {{ 'on' if me.is_available }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="is_available" value="{{ '0' if me.is_available else '1' }}">
+  <div class="state">
+    <span class="lamp" aria-hidden="true"></span>
+    <div><h2 style="font-size:1.5rem">{{ "You're on shift" if me.is_available else "You're off shift" }}</h2>
+      <p class="small">{{ 'New deliveries in ' ~ me.zone_name ~ ' can be assigned to you.' if me.is_available else 'Switch on to start receiving deliveries in ' ~ me.zone_name ~ '.' }}</p></div>
+  </div>
+  <button type="submit" class="switch" role="switch" aria-checked="{{ 'true' if me.is_available else 'false' }}" aria-label="On shift"></button>
+</form>
+
+<section class="section">
+  {% if not runs %}
+    {{ m.empty('route', 'Nothing to deliver.', "When a customer in your zone checks out, the delivery lands here. Make sure you're on shift.") }}
+  {% else %}
+  <div class="grid g2">
+    {% for r in runs %}
+    {% set picked = r.status == 'Picked Up' %}
+    <article class="run z-{{ r.zone_name|zc }}" {% if loop.first %}style="box-shadow:6px 6px 0 var(--tram)"{% endif %}>
+      <div class="run-head"><span>Run D-{{ r.delivery_id }} · Order #{{ r.order_id }}</span><span>{{ 'Next up' if loop.first else 'Assigned ' ~ (r.assigned_at|hm) }}</span></div>
+      <div class="run-body">
+        <div class="legs">
+          <div class="leg {{ 'done' if picked }}"><span class="pin">{% if picked %}✓{% else %}A{% endif %}</span><div><b>{{ r.business_name }}</b><span>{{ 'Picked up' if picked else 'Pick up here' }}</span></div></div>
+          <div class="leg"><span class="pin">B</span><div><b>{{ r.address_description }}</b><span>Deliver to {{ r.customer_name }} · {{ r.zone_name }}</span></div></div>
+        </div>
+        <div>
+          {% if not picked %}
+          <form method="post" action="{{ url_for('rider.step', did=r.delivery_id, step='pickup') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn tram lg" type="submit">{{ m.icon('box') }} Picked up</button></form>
+          {% else %}
+          <form method="post" action="{{ url_for('rider.step', did=r.delivery_id, step='deliver') }}" data-confirm="Mark order #{{ r.order_id }} from {{ r.business_name }} as delivered to {{ r.customer_name }}? The customer will be asked to rate you." data-confirm-title="Delivered?" data-confirm-ok="Yes, delivered" data-confirm-tone="ok"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn ok lg" type="submit">{{ m.icon('check') }} Delivered</button></form>
+          {% endif %}
+        </div>
+      </div>
+      <div style="padding:0 18px 18px">{{ m.journey(r.status, r.assigned_at, None, None, r.zone_name|zc) }}</div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

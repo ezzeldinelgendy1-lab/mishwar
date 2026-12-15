@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Market{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Insights · Market</p>
+    <h1>What sells most, <span class="it">and what do customers love or avoid?</span></h1>
+    <p class="lede">The ten best-selling products on the platform, and every business sorted by how customers rate it.</p>
+  </div>
+</header>
+{% include 'admin/_insight_tabs.html' %}
+
+<div class="grid split">
+  <section class="panel">
+    <div class="panel-head"><h2>Best sellers</h2><span class="eyebrow">units sold</span></div>
+    {% if not top %}{{ m.empty('box', 'Nothing sold yet.', 'Best sellers appear after the first orders.') }}{% else %}
+    {% set topu = top|map(attribute='units_sold')|max %}
+    <ol style="list-style:none;margin:0;padding:0">
+      {% for p in top %}
+      <li style="display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;{% if not loop.last %}border-bottom:1px dashed var(--rule-soft){% endif %}">
+        <span class="it" style="font-size:1.9rem;line-height:1;color:var(--tram)">{{ loop.index }}</span>
+        <div>
+          <div class="row between"><b>{{ p.product_name }}</b><span class="num small">EGP {{ p.total_revenue|money }}</span></div>
+          <p class="small muted">{{ p.business_name }} · {{ p.business_type }}</p>
+          <div class="bar-row" style="grid-template-columns:1fr auto;margin-top:6px"><div class="bar-track"><div class="bar-fill" style="--w:{{ p.units_sold|pct(topu) }}%;background:{{ 'var(--helio)' if p.business_type == 'Pharmacy' else 'var(--tram)' }}"></div></div><span class="val">{{ p.units_sold }} sold</span></div>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>{% endif %}
+  </section>
+
+  <section class="stack">
+    <div class="panel" style="border-top:6px solid var(--ok)">
+      <div class="panel-head"><h3>{{ m.icon('heart', 'icon') }} Loved</h3><span class="eyebrow">4★ and up</span></div>
+      {% for b in loved %}<div class="row between" style="padding:8px 0"><b>{{ b.business_name }}</b><span>{{ m.rating_line(b.avg_rating, b.ratings_count) }}</span></div>{% else %}<p class="muted small">No business is rated 4 stars or more yet.</p>{% endfor %}
+    </div>
+    <div class="panel" style="border-top:6px solid var(--warn)">
+      <div class="panel-head"><h3>Mixed</h3><span class="eyebrow">3 – 4★</span></div>
+      {% for b in middle %}<div class="row between" style="padding:8px 0"><b>{{ b.business_name }}</b><span>{{ m.rating_line(b.avg_rating, b.ratings_count) }}</span></div>{% else %}<p class="muted small">None.</p>{% endfor %}
+    </div>
+    <div class="panel" style="border-top:6px solid var(--bad)">
+      <div class="panel-head"><h3>{{ m.icon('alert', 'icon') }} Avoided</h3><span class="eyebrow">under 3★</span></div>
+      {% for b in avoided %}<div class="row between" style="padding:8px 0"><b>{{ b.business_name }}</b><span>{{ m.rating_line(b.avg_rating, b.ratings_count) }}</span></div>{% else %}<p class="muted small">No business is rated below 3 stars.</p>{% endfor %}
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Not rated yet</h3><span class="eyebrow">{{ unrated|length }}</span></div>
+      <p class="small">{% for b in unrated %}{{ b.business_name }}{{ ', ' if not loop.last }}{% else %}Every business has ratings.{% endfor %}</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

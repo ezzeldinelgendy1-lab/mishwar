@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Vouchers{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Operate · Vouchers</p>
+    <h1>Give someone a reason to order.</h1>
+    <p class="lede">Issue a fixed or percentage voucher to one customer. Below are all vouchers that are unused and not expired.</p>
+  </div>
+</header>
+
+<div class="grid split-r">
+  <section class="panel ink sticky">
+    <h2 style="margin-bottom:16px">Issue a voucher</h2>
+    <form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>Customer <b class="req">*</b></span>
+        <select name="customer_id" required data-label="Customer">
+          <option value="">Choose a customer…</option>
+          {% for c in customers %}<option value="{{ c.customer_id }}">{{ c.customer_name }} — @{{ c.username }}{% if c.active_zone %} · {{ c.active_zone }}{% endif %}</option>{% endfor %}
+        </select>
+        <small class="hint">Blacklisted customers can't receive vouchers, so they aren't listed.</small></label>
+      <label class="field"><span>Promo code <b class="req">*</b></span>
+        <input name="promo_code" maxlength="30" required pattern="[A-Za-z0-9_\-]+" data-msg="Use letters, digits, - or _ only, no spaces." placeholder="SUMMER10" style="text-transform:uppercase;font-family:var(--f-mono)"></label>
+      <div class="field"><span>Kind</span>
+        <div class="seg block">
+          <label><input type="radio" name="kind" value="fixed" checked><span>EGP off</span></label>
+          <label><input type="radio" name="kind" value="percent"><span>% off</span></label>
+        </div></div>
+      <div class="form-grid">
+        <label class="field" data-show-when="kind=fixed"><span>Amount (EGP) <b class="req">*</b></span>
+          <input type="number" name="amount" min="0.01" step="0.01" required data-label="Amount"></label>
+        <label class="field" data-show-when="kind=percent"><span>Percent <b class="req">*</b></span>
+          <input type="number" name="amount" min="1" max="100" step="0.01" required data-label="Percent" data-msg="A percentage must be between 1 and 100."></label>
+        <label class="field"><span>Expires on <b class="req">*</b></span>
+          <input type="date" name="expiry_date" min="{{ today.isoformat() }}" required data-label="Expiry date" data-msg="Pick today or a later date."></label>
+      </div>
+      <div class="form-actions"><button class="btn tram block" type="submit">{{ m.icon('ticket') }} Issue voucher</button></div>
+    </form>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Active vouchers</h2><p>{{ vouchers|length }} unused &amp; valid</p></div>
+    {% if not vouchers %}
+      {{ m.empty('ticket', 'No active vouchers.', 'Issue one with the form.') }}
+    {% else %}
+    <div class="grid g2">
+      {% for v in vouchers %}
+      <div class="coupon">
+        <div class="amt"><b>{% if v.is_percentage %}{{ '%g'|format(v.amount|float) }}%{% else %}{{ '%g'|format(v.amount|float) }}{% endif %}</b><span>{{ 'off order' if v.is_percentage else 'EGP off' }}</span></div>
+        <div class="body">
+          <span class="code">{{ v.promo_code }}</span>
+          <span class="small">for <b>{{ v.customer_name or ('Customer #' ~ v.customer_id) }}</b></span>
+          <span class="small muted">valid until {{ v.expiry_date|day }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

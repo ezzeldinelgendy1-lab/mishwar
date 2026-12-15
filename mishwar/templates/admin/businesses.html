@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Businesses{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Operate · Businesses</p>
+    <h1>Every business, and where it stands.</h1>
+    <p class="lede">Filter by status and type. Suspend an Active business with a reason{% if is_super %}, or reinstate a Suspended one{% endif %}.</p>
+  </div>
+</header>
+
+<form class="filters panel" method="get" style="margin-bottom:24px">
+  <label class="field"><span>Status</span>
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for s in ['Active','Pending','Suspended','Rejected'] %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }} ({{ counts.get(s, 0) }})</option>{% endfor %}
+    </select></label>
+  <label class="field"><span>Type</span>
+    <select name="type">
+      <option value="">All types</option>
+      {% for t in ['Restaurant','Pharmacy'] %}<option value="{{ t }}" {% if btype == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select></label>
+  <button class="btn" type="submit">{{ m.icon('search') }} Show</button>
+  {% if status or btype %}<a class="btn quiet" href="{{ url_for('admin.businesses') }}">Clear filters</a>{% endif %}
+</form>
+
+{% if not items %}
+  {{ m.empty('store', 'No business matches these filters.', 'Try another status or type.') }}
+{% else %}
+<div class="panel tbl-wrap" style="padding:8px 14px">
+  <table class="tbl">
+    <thead><tr><th>Business</th><th>Zone</th><th>Partner</th><th>Hours</th><th>Status</th><th class="r">Action</th></tr></thead>
+    <tbody>
+    {% for b in items %}
+      <tr>
+        <td><div class="row" style="flex-wrap:nowrap">{{ m.kind(b.business_type) }}<span class="name">{{ b.business_name }}<span class="sub">{{ b.business_type }}</span></span></div></td>
+        <td>{{ m.zone(b.zone_name) }}</td>
+        <td>{{ b.partner_name }}</td>
+        <td>{% if b.opening_hour == b.closing_hour %}<span class="tag mute">Open 24 hours</span>{% else %}<span class="num">{{ b.opening_hour|hm }}–{{ b.closing_hour|hm }}</span>{% endif %}</td>
+        <td>{{ m.stampv(b.status) }}{% if reasons.get(b.business_id) %}<span class="sub" style="max-width:220px">“{{ reasons[b.business_id] }}”</span>{% endif %}</td>
+        <td class="r" style="font-family:var(--f-body)">
+          {% if b.status == 'Active' %}
+            <button class="btn ghost sm" type="button" data-open="suspend-{{ b.business_id }}">{{ m.icon('pause') }} Suspend</button>
+            <dialog id="suspend-{{ b.business_id }}" aria-labelledby="sh-{{ b.business_id }}">
+              <form class="dlg" method="post" action="{{ url_for('admin.suspend', bid=b.business_id) }}" style="text-align:left"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <h2 id="sh-{{ b.business_id }}">Suspend {{ b.business_name }}?</h2>
+                <p>Its products will be hidden from customers, and its open orders (not yet picked up) will be cancelled and refunded.</p>
+                <label class="field" style="margin-top:16px"><span>Reason <b class="req">*</b></span>
+                  <textarea name="reason" maxlength="255" required data-label="The reason" placeholder="e.g. Hygiene violation reported on 12 Nov"></textarea></label>
+                <p class="warnline">{{ m.icon('alert') }} Only a Super Admin can reinstate it later.</p>
+                <div class="form-actions">
+                  <button class="btn ghost" type="button" data-close>Go back</button>
+                  <button class="btn danger" type="submit">Suspend business</button>
+                </div>
+              </form>
+            </dialog>
+          {% elif b.status == 'Suspended' and is_super %}
+            <form method="post" action="{{ url_for('admin.reinstate', bid=b.business_id) }}" data-confirm="{{ b.business_name }} will become Active again. The partner will need to switch products back on." data-confirm-title="Reinstate {{ b.business_name }}?" data-confirm-ok="Reinstate" data-confirm-tone="ok"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn ok sm" type="submit">{{ m.icon('play') }} Reinstate</button>
+            </form>
+          {% elif b.status == 'Pending' %}
+            <a class="btn quiet sm" href="{{ url_for('admin.approvals') }}">Review {{ m.icon('arrow') }}</a>
+          {% else %}<span class="muted small">—</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% import 'macros.html' as m with context %}
+{% if messages %}
+<div class="flashes" role="status" aria-live="polite">
+  {% for msg in messages %}
+  <div class="flash {{ msg.kind }}">
+    <span class="ic">{{ m.icon('check' if msg.kind == 'ok' else 'alert') }}</span>
+    <div><b>{{ msg.title }}</b>{% if msg.fix %}<p>{% if msg.kind == 'bad' %}<strong>How to fix:</strong> {% endif %}{{ msg.fix }}</p>{% endif %}</div>
+    <button class="x" type="button" aria-label="Dismiss message">{{ m.icon('x') }}</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

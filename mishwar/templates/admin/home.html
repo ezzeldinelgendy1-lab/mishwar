@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">{{ today.strftime('%A %d %B') }} · {{ admin.role }}{% if admin.zone_name %} · {{ admin.zone_name }}{% else %} · all zones{% endif %}</p>
+    <h1>Good {{ 'morning' if now.hour < 12 else ('afternoon' if now.hour < 18 else 'evening') }}, {{ admin.admin_name.split()[0] }}.<br><span class="it">Is the platform healthy today?</span></h1>
+  </div>
+  <div class="head-side">
+    {% if admin.zone_name %}<span class="tag">{{ m.zone(admin.zone_name) }}</span>{% endif %}
+    <span class="stamp {{ 'ok' if not mismatches else 'bad' }} big">{{ 'All clear' if not mismatches else 'Needs attention' }}</span>
+  </div>
+</header>
+
+{# ---------------- the warning an admin must not miss ---------------- #}
+{% if mismatches %}
+<div class="callout bad" role="alert">
+  <span class="ic">{{ m.icon('alert') }}</span>
+  <div><b>{{ mismatches|length }} order{{ 's' if mismatches|length > 1 }} don't add up.</b>
+    <p>The total charged doesn't match its parts or its payment. Check them before the day closes.</p></div>
+  <a class="btn danger sm" href="#reconcile">See the orders</a>
+</div>
+{% else %}
+<div class="callout ok"><span class="ic">{{ m.icon('check') }}</span>
+  <div><b>Every order adds up.</b><p>Each order's total equals its parts (prices + delivery fees − voucher) and its payment.</p></div><span></span></div>
+{% endif %}
+
+<section class="section">
+  <div class="section-head"><h2>Today, in five numbers</h2><p>From the platform health snapshot</p></div>
+  <div class="stats">
+    <div class="stat"><div class="v">{{ health.active_businesses }}</div><div class="l">Active businesses</div><div class="d">open for orders on the platform</div></div>
+    <div class="stat {{ 'alert' if not health.available_riders }}"><div class="v">{{ health.available_riders }}</div><div class="l">Riders on shift</div><div class="d">{{ 'no one can take orders!' if not health.available_riders else 'available right now' }}</div></div>
+    <div class="stat"><div class="v">{{ health.orders_today }}</div><div class="l">Orders today</div><div class="d">placed since midnight</div></div>
+    <div class="stat"><div class="v">{% if health.avg_delivery_time_today is not none %}{{ '%.0f'|format(health.avg_delivery_time_today) }}<small>min</small>{% else %}—{% endif %}</div><div class="l">Avg delivery today</div><div class="d">pick-up to drop-off</div></div>
+    <div class="stat {{ 'alert' if health.low_ratings_today }}"><div class="v">{{ health.low_ratings_today }}</div><div class="l">Low ratings today</div><div class="d">reviews of 1 or 2 stars</div></div>
+  </div>
+</section>
+
+<section class="section grid split">
+  <div>
+    <div class="section-head"><h2>Waiting on you</h2></div>
+    <div class="grid g3">
+      <a class="tile" href="{{ url_for('admin.approvals') }}">
+        <div class="top"><span class="kind">{{ m.icon('store') }}</span>{% if pending %}<span class="tag warn"><span class="dot"></span>Action</span>{% endif %}</div>
+        <h3><span class="num">{{ pending }}</span> awaiting approval</h3><p class="muted small">New businesses to approve or reject</p>
+      </a>
+      <a class="tile" href="{{ url_for('admin.businesses', status='Suspended') }}">
+        <div class="top"><span class="kind">{{ m.icon('pause') }}</span></div>
+        <h3><span class="num">{{ suspended }}</span> suspended</h3><p class="muted small">Businesses paused, each with a reason</p>
+      </a>
+      <a class="tile" href="{{ url_for('admin.customers') }}#blacklist">
+        <div class="top"><span class="kind">{{ m.icon('ban') }}</span></div>
+        <h3><span class="num">{{ blacklisted }}</span> blacklisted</h3><p class="muted small">Customers who can't order</p>
+      </a>
+    </div>
+  </div>
+  <aside>
+    <div class="section-head"><h2>Read the platform</h2></div>
+    <div class="panel ink" style="padding:6px 0">
+      {% for ep, q, ic in [('admin.insight_zones','Which zone is strongest, and which needs help?','map'),('admin.insight_revenue','Where did a day\'s money come from?','coins'),('admin.insight_riders','Who are the best riders, and who is falling behind?','bike'),('admin.insight_market','What sells most, and what do customers love or avoid?','chart')] %}
+      <a href="{{ url_for(ep) }}" class="row" style="padding:14px 20px;text-decoration:none;{% if not loop.last %}border-bottom:1px dashed var(--rule-soft);{% endif %}flex-wrap:nowrap">
+        {{ m.icon(ic) }}<span style="flex:1;font-weight:500">{{ q }}</span>{{ m.icon('arrow') }}</a>
+      {% endfor %}
+    </div>
+  </aside>
+</section>
+
+{% if mismatches %}
+<section class="section" id="reconcile">
+  <div class="section-head"><h2>Orders that don't add up</h2><p>From the reconciliation check</p></div>
+  <div class="panel tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Order</th><th class="r">Should be (parts − discount)</th><th class="r">Order total</th><th class="r">Payment</th><th>Problem</th></tr></thead>
+      <tbody>
+      {% for r in mismatches %}
+        <tr><td class="name">#{{ r.order_id }}</td><td class="r">{{ r.expected_total|money }}</td><td class="r">{{ r.order_total|money }}</td>
+          <td class="r">{{ r.payment_amount|money }}</td>
+          <td>{% if r.payment_amount is none %}<span class="tag bad">No payment</span>{% elif r.order_total != r.expected_total %}<span class="tag bad">Total ≠ parts</span>{% else %}<span class="tag bad">Payment ≠ total</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

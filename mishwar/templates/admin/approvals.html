@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Operate · Approvals</p>
+    <h1>Who wants to open on Mishwar?</h1>
+    <p class="lede">New businesses wait here until an admin of their zone decides. Approving puts them live for customers; rejecting lets the partner fix the details and apply again.</p>
+  </div>
+  <div class="head-side"><span class="tag solid">{{ items|length }} waiting</span></div>
+</header>
+
+{% if not items %}
+  {{ m.empty('check', 'Nothing waiting for approval.', 'When a partner registers a business, it will appear here for you to approve or reject.') }}
+{% else %}
+<div class="grid g2">
+  {% for b in items %}
+  <article class="panel ink">
+    <div class="row between" style="align-items:start">
+      <div class="row" style="flex-wrap:nowrap">{{ m.kind(b.business_type) }}
+        <div><h3>{{ b.business_name }}</h3><p class="muted small">{{ b.business_type or 'Business' }} · by {{ b.partner_name }}</p></div></div>
+      {{ m.stampv('Pending') }}
+    </div>
+    <hr class="rule">
+    <div class="row between">
+      {{ m.zone(b.zone_name) }}
+      <div class="row">
+        <form method="post" action="{{ url_for('admin.decide', bid=b.business_id) }}"
+              data-confirm="{{ b.business_name }} will be rejected. The partner will see it as Rejected and can register again with corrected details."
+              data-confirm-title="Reject {{ b.business_name }}?" data-confirm-ok="Reject"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="decision" value="reject">
+          <button class="btn ghost sm" type="submit">{{ m.icon('x') }} Reject</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.decide', bid=b.business_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="decision" value="approve">
+          <button class="btn ok sm" type="submit">{{ m.icon('check') }} Approve</button>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

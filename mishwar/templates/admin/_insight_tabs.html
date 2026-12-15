@@ -1,0 +1,6 @@
+{% import 'macros.html' as m with context %}
+<nav class="tabs" aria-label="Insights">
+  {% for ep, label, ic in [('admin.insight_zones','Zone comparison','map'),('admin.insight_revenue','Daily revenue','coins'),('admin.insight_riders','Riders','bike'),('admin.insight_market','Market','chart')] %}
+  <a href="{{ url_for(ep) }}" {% if request.endpoint == ep %}aria-current="page"{% endif %}>{{ m.icon(ic) }} {{ label }}</a>
+  {% endfor %}
+</nav>

@@ -1,0 +1,21 @@
+{% set copy = {
+  'customer': ('Order from the street you live on.', 'Kitchens and pharmacies in your zone, with a rider you can follow stop by stop.'),
+  'partner': ('Your counter, now on every phone in the zone.', 'Register your business, manage your products, and read what customers say.'),
+  'rider': ('Your zone. Your shift. Your earnings.', 'Switch on, pick up, drop off. Every delivery is tracked from hub to door.'),
+  'admin': ('The control room.', 'Approvals, zones, vouchers and the daily health of the platform.')
+} %}
+<aside class="auth-side">
+  <a class="brand" href="{{ url_for('auth.start') }}" style="color:var(--paper)">{% include 'brandmark.svg' %}<span class="brand-word">mishwar</span></a>
+  <svg class="route-bg" viewBox="0 0 420 320" aria-hidden="true">
+    <path d="M10 300 C 120 300, 120 160, 220 160 S 330 30, 410 20" fill="none" stroke="#C2391F" stroke-width="10" stroke-linecap="round"/>
+    <path d="M10 210 C 90 210, 160 260, 260 240 S 380 150, 410 150" fill="none" stroke="#B87D0E" stroke-width="10" stroke-linecap="round" opacity=".85"/>
+    <circle cx="220" cy="160" r="12" fill="#1C1B18" stroke="#F2EDE2" stroke-width="4"/>
+    <circle cx="410" cy="20" r="9" fill="#1C1B18" stroke="#F2EDE2" stroke-width="4"/>
+    <circle cx="10" cy="300" r="9" fill="#1C1B18" stroke="#F2EDE2" stroke-width="4"/>
+  </svg>
+  <div style="position:relative">
+    <p class="kicker" style="color:#E8A08F">{{ R.label }}</p>
+    <h2>{{ copy[r][0] }}</h2>
+    <p>{{ copy[r][1] }}</p>
+  </div>
+</aside>

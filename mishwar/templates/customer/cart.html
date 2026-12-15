@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% import 'customer/_cards.html' as c with context %}
+{% block title %}Cart{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Cart · {{ prof.active_address or 'no active address' }}</p>
+    <h1>What exactly will I pay, <span class="it">and why?</span></h1>
+    <p class="lede">Your cart belongs to your active address. Before you confirm, the receipt shows how the total is built: each business, its delivery fee, and your voucher.</p>
+  </div>
+</header>
+
+{{ c.needs_address() }}
+
+{% if not cart_id %}
+  {% if prof.active_address_id %}
+  <div class="empty">{{ m.icon('bag') }}<h3>No open cart for {{ prof.active_address }}.</h3>
+    <p>Start one now, or just add a product from any business page — we'll start it for you.</p>
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <form method="post" action="{{ url_for('customer.cart_create') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">{{ m.icon('plus') }} Start a cart</button></form>
+      <a class="btn ghost" href="{{ url_for('customer.home') }}">Browse businesses</a>
+    </div></div>
+  {% endif %}
+{% elif not items %}
+  {{ m.empty('bag', 'Your cart is empty.', 'Add products from businesses in ' ~ (prof.active_zone or 'your zone') ~ '.', url_for('customer.home'), 'Browse businesses') }}
+{% else %}
+<form id="checkout" method="post" action="{{ url_for('customer.checkout') }}" data-base="{{ subtotal + fees }}" data-wallet="{{ prof.wallet_balance }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+<div class="grid split">
+  <div>
+    {% for bid, g in groups.items() %}
+    <section class="panel" style="margin-bottom:18px">
+      <div class="panel-head"><h2 style="font-size:1.3rem"><a href="{{ url_for('customer.business', bid=bid) }}" style="text-decoration:none">{{ g.name }}</a></h2><span class="num small">EGP {{ g.subtotal|money }}</span></div>
+      {% for it in g['items'] %}
+      <div class="product">
+        <div>
+          <h4>{{ it.quantity }} × {{ it.product_name }}</h4>
+          <p class="small muted">EGP {{ it.unit_price|money }} each{% if it.notes %} · “{{ it.notes }}”{% endif %}</p>
+          {% if not it.is_available %}<p class="small" style="color:var(--bad);font-weight:600">{{ m.icon('alert', 'icon') }} No longer available — remove it to check out.</p>{% endif %}
+        </div>
+        <div class="row" style="flex-wrap:nowrap">
+          <span class="price">{{ it.line_total|money }}</span>
+          <form method="post" action="{{ url_for('customer.cart_remove', pid=it.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="name" value="{{ it.product_name }}">
+            <button class="btn quiet sm" type="submit" aria-label="Remove {{ it.product_name }}">{{ m.icon('trash') }}</button></form>
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+    <a class="btn ghost" href="{{ url_for('customer.home') }}">{{ m.icon('plus') }} Add more</a>
+  </div>
+
+  <aside class="sticky">
+    <div class="receipt" aria-label="Receipt">
+      <div class="rhead"><h3>mishwar</h3><p class="small">Cart for {{ prof.active_address }}<br>{{ prof.active_zone }} · {{ now.strftime('%d %b %Y, %H:%M') }}</p></div>
+      {% for bid, g in groups.items() %}
+      <div class="rgroup">
+        <b>{{ g.name }}</b>
+        <div class="rline"><span class="k">Items</span><span class="dots"></span><span class="v">{{ g.subtotal|money }}</span></div>
+        <div class="rline"><span class="k">Delivery · {{ prof.active_zone }}</span><span class="dots"></span><span class="v">{{ fee|money }}</span></div>
+      </div>
+      {% endfor %}
+      <div class="rline" style="margin-top:10px"><span class="k">Subtotal (items)</span><span class="dots"></span><span class="v">{{ subtotal|money }}</span></div>
+      <div class="rline"><span class="k">Delivery fees ({{ groups|length }} × {{ fee|money }})</span><span class="dots"></span><span class="v">{{ fees|money }}</span></div>
+      <div class="rline neg" id="r-discount-line" hidden><span class="k">Voucher <span id="r-voucher"></span></span><span class="dots"></span><span class="v" id="r-discount">− 0.00</span></div>
+      <div class="rline rtotal"><span class="k">Total EGP</span><span class="dots"></span><span class="v r-total">{{ (subtotal + fees)|money }}</span></div>
+      <p class="why">One delivery fee per business, because each business's part travels with its own rider. Prices already include product discounts.</p>
+    </div>
+
+    <div class="panel ink" style="margin-top:26px">
+      <h3 style="margin-bottom:14px">Pay</h3>
+      <div class="field" style="margin-bottom:14px"><span>Payment method <b class="req">*</b></span>
+        <div class="seg block">
+          <label><input form="checkout" type="radio" name="payment_method" value="Cash" checked><span>Cash</span></label>
+          <label><input form="checkout" type="radio" name="payment_method" value="Card"><span>Card</span></label>
+          <label><input form="checkout" type="radio" name="payment_method" value="Wallet"><span>Wallet</span></label>
+        </div></div>
+      <div data-show-when="payment_method=Card" style="margin-bottom:14px">
+        {% if cards %}
+        <label class="field"><span>Card <b class="req">*</b></span>
+          <select form="checkout" name="card_id" required data-label="Card">
+            {% for cd in cards %}<option value="{{ cd.card_id }}" {% if cd.expired %}disabled{% endif %}>•••• {{ cd.last_four_digits }} · {{ cd.card_holder_name }}{% if cd.expired %} (expired){% endif %}</option>{% endfor %}
+          </select></label>
+        {% else %}<p class="small">No saved card. <a href="{{ url_for('customer.places') }}#cards">Add a card</a></p>{% endif %}
+      </div>
+      <p id="wallet-warn" class="small" style="color:var(--bad);font-weight:600;margin-bottom:12px" hidden>{{ m.icon('alert', 'icon') }} Your wallet has EGP {{ prof.wallet_balance|money }} — not enough. Choose Cash or Card.</p>
+      <p class="small muted" data-show-when="payment_method=Wallet" style="margin-bottom:12px">Wallet balance: EGP {{ prof.wallet_balance|money }}</p>
+      <label class="field" style="margin-bottom:16px"><span>Voucher <i>(optional)</i></span>
+        <select form="checkout" name="voucher_id" id="voucher_id">
+          <option value="">No voucher</option>
+          {% for v in vouchers %}<option value="{{ v.voucher_id }}" data-discount="{{ v.discount }}" data-code="{{ v.promo_code }}">{{ v.promo_code }} — {% if v.is_percentage %}{{ '%g'|format(v.amount|float) }}% off{% else %}EGP {{ v.amount|money }} off{% endif %} (saves {{ v.discount|money }})</option>{% endfor %}
+        </select>
+        {% if not vouchers %}<small class="hint">You have no vouchers right now.</small>{% endif %}</label>
+      <button form="checkout" class="btn tram lg block" type="submit">Place order · EGP <span class="r-total">{{ (subtotal + fees)|money }}</span></button>
+    </div>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Admins{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Network · Admins · Super Admin only</p>
+    <h1>Who runs which zone?</h1>
+    <p class="lede">Create Super Admins or Zone Admins, and move a Zone Admin to another zone.</p>
+  </div>
+</header>
+
+<div class="grid split">
+  <section>
+    <div class="section-head"><h2>The team</h2><p>{{ admins|length }} admins</p></div>
+    <div class="panel tbl-wrap" style="padding:8px 14px">
+      <table class="tbl">
+        <thead><tr><th>Admin</th><th>Role</th><th>Zone</th><th class="r">Move to zone</th></tr></thead>
+        <tbody>
+        {% for a in admins %}
+          <tr>
+            <td class="name">{{ a.admin_name }}<span class="sub mono">@{{ a.username }}</span></td>
+            <td>{% if a.role == 'Super Admin' %}<span class="tag solid">Super Admin</span>{% else %}<span class="tag">Zone Admin</span>{% endif %}</td>
+            <td>{% if a.zone_name %}{{ m.zone(a.zone_name) }}{% else %}<span class="muted small">All zones</span>{% endif %}</td>
+            <td class="r" style="font-family:var(--f-body)">
+              {% if a.role == 'Zone Admin' %}
+              <form method="post" action="{{ url_for('admin.assign') }}" class="row" style="justify-content:flex-end;flex-wrap:nowrap"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="admin_id" value="{{ a.admin_id }}">
+                <label class="sr" for="z{{ a.admin_id }}">Zone for {{ a.admin_name }}</label>
+                <select id="z{{ a.admin_id }}" name="zone_id" required style="min-height:36px;width:150px;padding:4px 8px" data-label="Zone">
+                  {% for z in zones %}<option value="{{ z.zone_id }}" {% if z.zone_name == a.zone_name %}selected{% endif %}>{{ z.zone_name }}</option>{% endfor %}
+                </select>
+                <button class="btn sm" type="submit">Move</button>
+              </form>
+              {% else %}<span class="muted small">Not zone-bound</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel ink sticky">
+    <h2 style="margin-bottom:6px">New admin</h2>
+    <p class="muted small" style="margin-bottom:18px">They sign in through the Admin door with the username and password you set.</p>
+    <form method="post" action="{{ url_for('admin.create') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field" style="margin-bottom:16px"><span>Role <b class="req">*</b></span>
+        <div class="seg block">
+          <label><input type="radio" name="role" value="Zone Admin" {% if form.get('role','Zone Admin') == 'Zone Admin' %}checked{% endif %}><span>Zone Admin</span></label>
+          <label><input type="radio" name="role" value="Super Admin" {% if form.get('role') == 'Super Admin' %}checked{% endif %}><span>Super Admin</span></label>
+        </div>
+      </div>
+      <label class="field" data-show-when="role=Zone Admin" style="margin-bottom:16px"><span>Zone <b class="req">*</b></span>
+        <select name="zone_id" required data-label="Zone">
+          <option value="">Choose a zone…</option>
+          {% for z in zones %}<option value="{{ z.zone_id }}" {% if form.get('zone_id')|string == z.zone_id|string %}selected{% endif %}>{{ z.zone_name }}</option>{% endfor %}
+        </select></label>
+      <div class="form-grid">{% include 'account_fields.html' %}</div>
+      <div class="form-actions"><button class="btn tram block" type="submit">{{ m.icon('plus') }} Create admin</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Welcome{% endblock %}
+{% block shell %}
+<div class="start">
+  <header class="start-top">
+    <span class="brand">{% include 'brandmark.svg' %}<span class="brand-word">mishwar</span></span>
+    <span class="dateline">{{ today.strftime('%A, %d %B %Y') }} · Cairo</span>
+  </header>
+
+  <main id="main">
+    <div style="max-width:var(--max);margin:0 auto;padding:24px 24px 0">{% include 'flashes.html' %}</div>
+    <section class="hero">
+      <div>
+        <p class="kicker">Local delivery marketplace</p>
+        <h1>Your street's kitchens &amp; pharmacies, <em>one ride away.</em></h1>
+        <p class="lede">Mishwar connects customers, local businesses, riders and the admins who keep every zone running. Pick your door below.</p>
+        <div class="chips" style="margin-top:26px" aria-label="Zones and delivery fees">
+          {% for z in zones %}<span class="chip" style="cursor:default">{{ m.zone(z.zone_name) }} <small>EGP {{ z.delivery_fee|money }}</small></span>{% endfor %}
+        </div>
+      </div>
+      <div>{% include 'routemap.svg' %}</div>
+    </section>
+
+    <section class="doors" aria-label="Choose how you use Mishwar">
+      <article class="door">
+        <div class="door-no"><span>01 / CUSTOMER</span>{{ m.icon('bag', 'ico') }}</div>
+        <h2>I'm hungry, or I need medicine.</h2>
+        <p>Order from restaurants and pharmacies that deliver to your address, and follow your rider stop by stop.</p>
+        <div class="acts">
+          <a class="btn" href="{{ url_for('auth.login', role='customer') }}">Log in as customer</a>
+          <a class="btn ghost" href="{{ url_for('auth.register', role='customer') }}">Create an account</a>
+        </div>
+      </article>
+      <article class="door">
+        <div class="door-no"><span>02 / PARTNER</span>{{ m.icon('store', 'ico') }}</div>
+        <h2>I run a local business.</h2>
+        <p>Put your menu or shelves online, manage prices and discounts, and see what customers think.</p>
+        <div class="acts">
+          <a class="btn" href="{{ url_for('auth.login', role='partner') }}">Log in as partner</a>
+          <a class="btn ghost" href="{{ url_for('auth.register', role='partner') }}">Register as partner</a>
+        </div>
+      </article>
+      <article class="door">
+        <div class="door-no"><span>03 / RIDER</span>{{ m.icon('bike', 'ico') }}</div>
+        <h2>I deliver around my zone.</h2>
+        <p>Go on shift, pick up, drop off, and track your earnings and ratings.</p>
+        <div class="acts">
+          <a class="btn" href="{{ url_for('auth.login', role='rider') }}">Log in as rider</a>
+          <a class="btn ghost" href="{{ url_for('auth.register', role='rider') }}">Register as rider</a>
+        </div>
+      </article>
+      <article class="door">
+        <div class="door-no"><span>04 / STAFF</span>{{ m.icon('shield', 'ico') }}</div>
+        <h2>I keep the platform running.</h2>
+        <p>Approve businesses, manage zones and vouchers, and read the health of the platform. Admin accounts are created by a Super Admin.</p>
+        <div class="acts">
+          <a class="btn" href="{{ url_for('auth.login', role='admin') }}">Admin log in</a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="start-foot"><div class="in"><span>Mishwar · Local Business Delivery &amp; Fulfillment</span><span>Team 98 · Databases I · Winter 2026</span></div></footer>
+</div>
+{% endblock %}

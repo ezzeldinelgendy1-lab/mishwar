@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Riders{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Insights · Riders</p>
+    <h1>Who are the best riders, <span class="it">and who's falling behind?</span></h1>
+    <p class="lede">Top five by completed deliveries in the period, next to every rider's all-time record and rating.</p>
+  </div>
+  <div class="head-side">{% include '_range.html' %}</div>
+</header>
+{% include 'admin/_insight_tabs.html' %}
+
+<section>
+  <div class="section-head"><h2>Top riders</h2><p>{{ d_from|day }} → {{ d_to|day }}</p></div>
+  {% if not top %}
+    {{ m.empty('bike', 'No completed deliveries in this period.', 'Choose a wider period.') }}
+  {% else %}
+  <div class="podium">
+    {% for r in top %}
+    <div class="place {{ 'first' if r.rider_rank == 1 }}">
+      <div class="rk">{{ r.rider_rank }}</div>
+      <h3 style="margin-top:10px">{{ r.rider_name }}</h3>
+      <p class="small muted"><span class="num">{{ r.completed_delivery_count }}</span> deliveries completed</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<div class="grid split section">
+  <section>
+    <div class="section-head"><h2>Every rider</h2><p>All time</p></div>
+    {% set topc = summary|map(attribute='completed_deliveries')|max if summary else 0 %}
+    <div class="panel tbl-wrap" style="padding:8px 14px">
+      <table class="tbl">
+        <thead><tr><th>Rider</th><th>Zone</th><th>Completed</th><th>Rating</th></tr></thead>
+        <tbody>
+        {% for r in summary %}
+          <tr><td class="name">{{ r.rider_name }}</td><td>{{ m.zone(r.zone_name) }}</td>
+            <td><div class="mini z-{{ r.zone_name|zc }}"><div class="bar-track"><div class="bar-fill" style="--w:{{ r.completed_deliveries|pct(topc) }}%"></div></div><span class="num">{{ r.completed_deliveries }}</span></div></td>
+            <td>{% if r.avg_rating is not none %}{{ m.stars(r.avg_rating) }} <span class="num small">{{ r.avg_rating }}</span>{% else %}<span class="muted small">Not rated</span>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside>
+    <div class="section-head"><h2>Falling behind</h2></div>
+    {% if not behind %}
+      {{ m.empty('check', 'Everyone is keeping up.', 'No rider is below 4 stars or without a completed delivery.') }}
+    {% else %}
+    <div class="stack">
+      {% for r in behind %}
+      <div class="panel" style="border-left:5px solid var(--bad)">
+        <div class="row between"><b>{{ r.rider_name }}</b>{{ m.zone(r.zone_name) }}</div>
+        <p class="small" style="margin-top:6px">{% if r.completed_deliveries == 0 %}No completed deliveries yet.{% else %}{{ r.completed_deliveries }} completed, rated {{ r.avg_rating }} on average — below 4 stars.{% endif %}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

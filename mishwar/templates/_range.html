@@ -1,0 +1,6 @@
+{% import 'macros.html' as m with context %}
+<form class="filters" method="get" aria-label="Choose a period">
+  <label class="field"><span>From</span><input type="date" name="from" value="{{ d_from.isoformat() }}" required data-label="From date"></label>
+  <label class="field"><span>To</span><input type="date" name="to" value="{{ d_to.isoformat() }}" required data-label="To date"></label>
+  <button class="btn" type="submit">{{ m.icon('calendar') }} Show period</button>
+</form>

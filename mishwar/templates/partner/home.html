@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}My business{% endblock %}
+{% block content %}
+{% macro val(key, bizkey=None) -%}{{ form.get(key) if form.get(key) is not none else ((biz[bizkey or key] if biz and biz[bizkey or key] is not none else '')) }}{%- endmacro %}
+{% set can_register = not biz or biz.status == 'Rejected' %}
+<header class="pagehead">
+  <div>
+    <p class="kicker">Partner · My business</p>
+    {% if biz %}
+    <h1>{{ biz.business_name }}</h1>
+    <p class="lede">{{ biz.description or 'No description yet.' }}</p>
+    {% else %}
+    <h1>Let's put your business on the map.</h1>
+    <p class="lede">Register your restaurant or pharmacy. An admin of its zone reviews it, and once it's approved customers in that zone can order from you.</p>
+    {% endif %}
+  </div>
+  {% if biz %}<div class="head-side">{{ m.stampv(biz.status, 'big') }}</div>{% endif %}
+</header>
+
+{% if biz %}
+{# ---------------- where it stands ---------------- #}
+<section class="panel ink">
+  <p class="eyebrow">Where your business stands</p>
+  <div class="timeline">
+    <div class="step done"><b>Step 1</b>Registered</div>
+    {% if biz.status == 'Pending' %}
+      <div class="step now"><b>Step 2</b>Waiting for an admin of {{ biz.zone_name }}</div><div class="step"><b>Step 3</b>Live for customers</div>
+    {% elif biz.status == 'Active' %}
+      <div class="step done"><b>Step 2</b>Approved</div><div class="step done"><b>Step 3</b>Live for customers</div>
+    {% elif biz.status == 'Suspended' %}
+      <div class="step done"><b>Step 2</b>Approved</div><div class="step stop"><b>Now</b>Suspended by an admin</div>
+    {% elif biz.status == 'Rejected' %}
+      <div class="step stop"><b>Step 2</b>Rejected</div><div class="step"><b>Next</b>Correct and register again</div>
+    {% endif %}
+  </div>
+  {% if biz.status == 'Suspended' %}
+  <div class="callout bad" style="margin-top:18px"><span class="ic">{{ m.icon('pause') }}</span>
+    <div><b>Reason: “{{ biz.suspension_reason }}”</b><p>Your products are hidden and can't be changed until a Super Admin reinstates the business.</p></div><span></span></div>
+  {% elif biz.status == 'Rejected' %}
+  <div class="callout warn" style="margin-top:18px"><span class="ic">{{ m.icon('refresh') }}</span>
+    <div><b>Your application was rejected.</b><p>Fix the details below and send it again; it goes back to Pending.</p></div><span></span></div>
+  {% elif biz.status == 'Pending' %}
+  <p class="small muted" style="margin-top:14px">You can already add products — customers will see them once you're approved.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if biz and not can_register %}
+<div class="grid split section">
+  <section class="panel">
+    <h2 style="margin-bottom:18px">The details customers see</h2>
+    <dl class="grid g2" style="margin:0;gap:18px">
+      <div><dt class="eyebrow">Type</dt><dd style="margin:4px 0 0" class="row">{{ m.kind(biz.business_type) }} {{ biz.business_type }}{% if biz.cuisine_type %} · {{ biz.cuisine_type }}, {{ biz.food_category }}{% endif %}{% if biz.pharmacy_type %} · {{ biz.pharmacy_type }}{% endif %}</dd></div>
+      <div><dt class="eyebrow">Zone</dt><dd style="margin:4px 0 0">{{ m.zone(biz.zone_name) }}</dd></div>
+      <div><dt class="eyebrow">Hours</dt><dd style="margin:4px 0 0" class="num">{% if biz.opening_hour == biz.closing_hour %}Open 24 hours{% else %}{{ biz.opening_hour|hm }} – {{ biz.closing_hour|hm }}{% endif %}</dd></div>
+      <div><dt class="eyebrow">Delivery promise</dt><dd style="margin:4px 0 0">{{ biz.expected_delivery_time }} minutes</dd></div>
+      <div><dt class="eyebrow">Website</dt><dd style="margin:4px 0 0">{{ biz.link_website or '—' }}</dd></div>
+      <div><dt class="eyebrow">Phones</dt><dd style="margin:4px 0 0" class="num">{% for p in phones %}{{ p.phone }}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</dd></div>
+    </dl>
+    <hr class="rule">
+    <div class="row between">
+      <span class="small muted">{{ products|selectattr('is_available')|list|length }} of {{ products|length }} products on sale</span>
+      {% if feedback and feedback.number_of_feedbacks %}<span>{{ m.rating_line(feedback.avg_rating, feedback.number_of_feedbacks) }}</span>{% endif %}
+      <a class="btn sm" href="{{ url_for('partner.products') }}">Manage products {{ m.icon('arrow') }}</a>
+    </div>
+  </section>
+
+  <section class="panel ink">
+    <h2 style="margin-bottom:6px">Update hours &amp; contact</h2>
+    <p class="muted small" style="margin-bottom:16px">Leave a field empty to keep it as it is. A new phone is added to your list.</p>
+    <form method="post" action="{{ url_for('partner.update_business') }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <label class="field"><span>Opens at</span><input type="time" name="opening_hour" value="{{ biz.opening_hour|hm }}"></label>
+        <label class="field"><span>Closes at</span><input type="time" name="closing_hour" value="{{ biz.closing_hour|hm }}"></label>
+      </div>
+      <p class="hint small muted">Same opening and closing time = open 24 hours.</p>
+      <label class="field"><span>Website</span><input name="link_website" maxlength="255" value="{{ biz.link_website or '' }}" placeholder="www.example.com"></label>
+      <label class="field"><span>Add a phone <i>(11 digits)</i></span><input name="phone" inputmode="numeric" data-digits="11" pattern="\d{11}" data-msg="The phone must be exactly 11 digits." placeholder="02212345678"></label>
+      <div class="form-actions"><button class="btn tram block" type="submit">Save changes</button></div>
+    </form>
+  </section>
+</div>
+{% endif %}
+
+{% if can_register %}
+<section class="panel ink section" id="register">
+  <h2 style="margin-bottom:6px">{{ 'Register again' if biz else 'Register your business' }}</h2>
+  <p class="muted small" style="margin-bottom:18px">Fields marked <b style="color:var(--tram)">*</b> are required.</p>
+  <form method="post" action="{{ url_for('partner.register_business') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field" style="margin-bottom:18px"><span>What kind of business? <b class="req">*</b></span>
+      <div class="seg">
+        {% set bt = form.get('business_type') or (biz.business_type if biz else 'Restaurant') %}
+        <label><input type="radio" name="business_type" value="Restaurant" {% if bt == 'Restaurant' %}checked{% endif %}><span>{{ m.icon('bowl') }} Restaurant</span></label>
+        <label><input type="radio" name="business_type" value="Pharmacy" {% if bt == 'Pharmacy' %}checked{% endif %}><span>{{ m.icon('pill') }} Pharmacy</span></label>
+      </div></div>
+    <div class="form-grid g3f">
+      <label class="field"><span>Business name <b class="req">*</b></span><input name="name" maxlength="100" required value="{{ val('name', 'business_name') }}"></label>
+      <label class="field"><span>Zone <b class="req">*</b></span>
+        <select name="zone_id" required data-label="Zone"><option value="">Choose a zone…</option>
+          {% for z in zones %}<option value="{{ z.zone_id }}" {% if val('zone_id')|string == z.zone_id|string %}selected{% endif %}>{{ z.zone_name }} (fee EGP {{ z.delivery_fee|money }})</option>{% endfor %}
+        </select></label>
+      <label class="field"><span>Delivery promise (min) <b class="req">*</b></span><input type="number" name="expected_delivery_time" min="1" max="600" required value="{{ val('expected_delivery_time') }}" data-label="Delivery time" data-msg="Enter the minutes from order to door, at least 1."></label>
+      <label class="field"><span>Opens at <b class="req">*</b></span><input type="time" name="opening_hour" required value="{{ form.get('opening_hour') or (biz.opening_hour|hm if biz else '09:00') }}" data-label="Opening time"></label>
+      <label class="field"><span>Closes at <b class="req">*</b></span><input type="time" name="closing_hour" required value="{{ form.get('closing_hour') or (biz.closing_hour|hm if biz else '23:00') }}" data-label="Closing time"></label>
+      <label class="field"><span>Phone <i>(11 digits)</i></span><input name="phone" inputmode="numeric" data-digits="11" pattern="\d{11}" data-msg="The phone must be exactly 11 digits." value="{{ form.get('phone','') }}"></label>
+      <label class="field" data-show-when="business_type=Restaurant"><span>Cuisine <b class="req">*</b></span><input name="cuisine_type" maxlength="50" required value="{{ val('cuisine_type') }}" placeholder="Egyptian, Italian…" data-label="Cuisine"></label>
+      <label class="field" data-show-when="business_type=Restaurant"><span>Food category <b class="req">*</b></span><input name="food_category" maxlength="50" required value="{{ val('food_category') }}" placeholder="Grills, Desserts…" data-label="Food category"></label>
+      <label class="field" data-show-when="business_type=Pharmacy"><span>Pharmacy type <b class="req">*</b></span><input name="pharmacy_type" maxlength="50" required value="{{ val('pharmacy_type') }}" placeholder="Retail" data-label="Pharmacy type"></label>
+      <label class="field"><span>Website</span><input name="link_website" maxlength="255" value="{{ val('link_website') }}" placeholder="www.example.com"></label>
+      <label class="field full"><span>Description</span><textarea name="description" maxlength="255" placeholder="What makes you worth ordering from?">{{ val('description') }}</textarea></label>
+    </div>
+    <div class="form-actions"><button class="btn tram lg" type="submit">Send for approval {{ m.icon('arrow') }}</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
